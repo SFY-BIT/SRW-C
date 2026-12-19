@@ -1,0 +1,23 @@
+node_modules/
+dist/
+release/
+.match-data/
+*.sqlite*
+*.db
+*.db-*
+*.log
+*.tmp
+*.zip
+*.bak
+*.pem
+*.key
+.env*
+*.har
+*.jsonl
+*.csv
+replays/
+reports/
+coverage/
+Aurora Circuit.html
+.DS_Store
+Thumbs.db

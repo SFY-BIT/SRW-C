@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动作编排室 · 极光回路</title>
+<link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1421;color:#eef6ff;font:14px/1.55 system-ui,"Microsoft Yahei",sans-serif}header,footer,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:16px 3vw;border-bottom:1px solid #344357;background:#111e30}strong{font-size:21px;letter-spacing:2px;margin-right:auto}b,output,a{color:#67e6d3}small,label,summary{color:#aec0d4}small{font-size:13px}button,select,input,textarea,.upload{background:#19293d;color:#eff7ff;border:1px solid #415570;border-radius:6px;padding:8px 10px;font:inherit;min-width:0}button,.upload,summary{cursor:pointer}button:hover,.upload:hover,select:focus{border-color:#67e6d3}.go{background:#67e6d3;color:#071927;font-weight:bold}button:disabled{opacity:.45;cursor:default}
+main{max-width:1600px;margin:20px auto;padding:0 3vw;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(380px,1fr);gap:18px}section,aside{background:#121f30;border:1px solid #304157;border-radius:12px;overflow:hidden}aside,footer,.panel{padding:16px}section{align-self:start;position:sticky;top:12px}#viewport{height:clamp(350px,58vh,760px);position:relative;background:#162336}canvas{display:block;width:100%;height:100%}#name{position:absolute;top:16px;left:18px;font-weight:bold;font-size:17px;pointer-events:none}input[type=range]{flex:1;accent-color:#67e6d3;padding:0}label{display:grid;gap:4px;flex:1;min-width:100px}select{max-width:100%}aside>.row{margin:0 0 12px}.upload{display:inline-block;flex:none}textarea{width:100%;resize:vertical;font:13px/1.5 Consolas,monospace;background:#0b1522;tab-size:2}#keys{height:150px}#status{min-height:2em;margin-top:8px;color:#77ead6;overflow-wrap:anywhere}#status.err{color:#ffaf96}fieldset{border:1px solid #394b64;margin:0 0 12px;border-radius:7px;padding:10px}legend{color:#8fd8fd}.hand{display:grid;grid-template-columns:36px repeat(3,minmax(0,1fr));align-items:center;gap:6px;margin:6px 0}.hand select{padding:7px}footer{border-top:1px solid #304157}a{text-decoration:none}#notes{padding:0 16px 12px;display:block}#pilot{max-width:270px}#frame{min-width:90px;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:920px){main{grid-template-columns:1fr}section{position:static}#viewport{height:44vh}strong{width:100%}header{gap:7px}aside{padding:12px}}
+</style></head>
+<body><header><strong><b>AC</b>　动作编排室</strong><select id="pilot" aria-label="角色"></select><label class="upload">打开 EX 包<input hidden id="archive" type="file" accept=".zip"></label><a href="./" target="_blank" rel="noopener">进入游戏 ↗</a></header>
+<main><section><div id="viewport"><div id="name">正在载入角色…</div></div>
+<div class="panel row"><button id="play">暂停</button><input id="scrub" aria-label="动作进度" type="range" min="0" value="0"><output id="frame"></output><button id="compare">看原动作</button></div>
+<small id="notes">拖动旋转视角，滚轮缩放。预览使用战斗骨架，原地播放，不模拟位移、特效或命中。</small>
+<footer><button class="go" id="save">导出动作 JSON</button><label class="upload">载入 JSON<input type="file" id="json" hidden accept=".json"></label><button id="zip" hidden>另存 EX 包</button></footer></section>
+<aside><div class="row"><label>招式与派生<select id="move"></select></label><label>形态<select id="form"><option value="base">基础</option><option value="mecha">变身</option></select></label></div>
+<div class="row"><label>预览环境<select id="space"><option value="ground">地面</option><option value="air">空中</option></select></label><label>动作适用范围<select id="scope"><option value="">地空共用</option><option value="ground">仅地面</option><option value="air">仅空中</option></select></label><label>动作名称<input id="label" maxlength="64"></label></div>
+<fieldset><legend>双手轨迹 · 预备 / 接触 / 收招</legend><div class="hand" id="right">右手</div><div class="hand" id="left">左手</div></fieldset>
+<div class="row"><label>脚步<select id="ground"></select></label><label>空中姿态<select id="air"></select></label><label>主侧<select id="side"><option value="1">+1</option><option value="-1">−1</option></select></label><label>力度<input type="number" min=".3" max="1.5" step=".05" id="power"></label></div>
+<label>身体关键帧 · 0 起手 / 1 生效 / 2 收招 / 3 结束<textarea spellcheck="false" id="keys"></textarea></label>
+<details><summary>查看可用参数与示例</summary><small>角度 ±60° · pitch 前倾、bank 倾侧、hipYaw 转髋、chestYaw 转胸、ribPitch 俯身、ribBank 侧身、airTurn 空转。位移为比例 · depth 下沉、shift 侧移 ±0.35、drive 前送 ±0.45、footLift 提脚 ±0.5、airKnee 提膝、airTrail 展腿 ±0.7。可留空。<br>[{"at":0},{"at":1,"bank":12,"shift":0.1},{"at":3}]</small></details>
+<p id="status" role="status"></p><div class="row"><button id="apply" class="go">写入当前草稿</button><button id="remove">移除当前编排</button></div>
+<small>修改即时预览，写入后可切换招式继续编辑。草稿仅在本页保留，离开前请导出。重复编排会提示。</small>
+</aside></main>
+<script type="module" src="web/action-studio.js"></script></body></html>

@@ -1,0 +1,275 @@
+{
+  "character_id": "ak_amiya",
+  "display_name": "Amiya · 阿米娅",
+  "cost": 2500,
+  "hp_max": 630,
+  "boost_max": 248,
+  "move_speed_ground": 5.35,
+  "move_speed_air": 5.85,
+  "awaken_type": "blast",
+  "awaken_max": 100,
+  "awaken_duration_ticks": 600,
+  "npr_rim_color": [
+    0.27,
+    0.86,
+    1,
+    1
+  ],
+  "npr_shadow_tint": [
+    0.28,
+    0.34,
+    0.5,
+    1
+  ],
+  "mecha": {},
+  "moves": {
+    "main_shot": {
+      "move_id": "main_shot",
+      "animation_name": "main_shot",
+      "name": "术针",
+      "variant": "artsNeedle",
+      "startup_ticks": 9,
+      "active_ticks": 1,
+      "recovery_ticks": 23,
+      "cancel_window_start": 15,
+      "cancel_window_end": 29,
+      "cancel_routes": [
+        "sub_shot",
+        "special_shot"
+      ],
+      "damage": 108,
+      "down_value": 50,
+      "hitstun_ticks_override": 25,
+      "ammo_max": 6,
+      "ammo_recover_ticks": 105,
+      "cooldown_ticks": 10,
+      "emptyReload": true,
+      "projectile_speed_mps": 55,
+      "projectile_range_m": 48,
+      "projectile_radius_m": 0.28,
+      "visual_color": [
+        0.27,
+        0.86,
+        1,
+        1
+      ],
+      "projectile_visual_style": "originium_shard",
+      "homing_turn_rate_rad_per_sec": 0.72,
+      "red_lock_range_m": 42,
+      "note": "术针以 55 米/秒直飞，基础伤害 108，单发积 50 倒地值并造成重硬直，连续两发击倒。六发打空后整匣装填。",
+      "damage_correction_per_hit_pct": 27
+    },
+    "charge_shot": {
+      "move_id": "charge_shot",
+      "animation_name": "charge_shot",
+      "name": "情绪迸发",
+      "variant": "emotionFlare",
+      "startup_ticks": 12,
+      "active_ticks": 17,
+      "recovery_ticks": 19,
+      "is_ashidome": false,
+      "damage": 48,
+      "down_value": 22,
+      "stagger_value": 50,
+      "stun_kind": "spin",
+      "burst_count": 5,
+      "burst_interval_ticks": 4,
+      "burst_spread_angle_deg": 0,
+      "projectile_speed_mps": 53,
+      "projectile_range_m": 50,
+      "projectile_radius_m": 0.29,
+      "visual_color": [
+        0.72,
+        0.49,
+        0.9,
+        1
+      ],
+      "projectile_visual_style": "originium_volley",
+      "homing_turn_rate_rad_per_sec": 0.96,
+      "homing_start_ticks": 6,
+      "red_lock_range_m": 45,
+      "note": "蓄力一秒，松开后向目标周围连射五枚源石晶片。可在冲刺中接惯性跳，命中最多回复一格情绪。",
+      "damage_correction_per_hit_pct": 10
+    },
+    "sub_shot": {
+      "move_id": "sub_shot",
+      "animation_name": "sub_shot",
+      "name": "战术咏唱·γ型",
+      "variant": "tacticalChant",
+      "startup_ticks": 0,
+      "active_ticks": 1,
+      "recovery_ticks": 13,
+      "damage": 0,
+      "down_value": 0,
+      "ammo_max": 1,
+      "ammo_recover_ticks": 540,
+      "cooldown_ticks": 540,
+      "visual_color": [
+        0.27,
+        0.86,
+        1,
+        1
+      ],
+      "note": "四秒内锁定距离不限。术针亮青瞄线在第 3 帧固定，第 6 帧以 145 米/秒直射，单发击倒。定足收招 26 帧，消耗弹药，咏唱九秒后可再次使用。"
+    },
+    "special_shot": {
+      "move_id": "special_shot",
+      "animation_name": "special_shot",
+      "name": "精神爆发",
+      "variant": "spiritBurst",
+      "startup_ticks": 20,
+      "active_ticks": 13,
+      "recovery_ticks": 36,
+      "is_ashidome": true,
+      "damage": 38,
+      "down_value": 4,
+      "stagger_value": 50,
+      "ammo_max": 2,
+      "ammo_recover_ticks": 390,
+      "cooldown_ticks": 0,
+      "projectile_speed_mps": 48,
+      "projectile_range_m": 46,
+      "projectile_radius_m": 0.38,
+      "visual_color": [
+        0.27,
+        0.86,
+        1,
+        1
+      ],
+      "projectile_visual_style": "originium_volley",
+      "homing_turn_rate_rad_per_sec": 0,
+      "red_lock_range_m": 41,
+      "note": "两发共用弹仓，每次消耗一发。四枚肩侧晶片展开扇面，十二帧后再射四枚，末发击倒。",
+      "damage_correction_per_hit_pct": 5
+    },
+    "melee": {
+      "move_id": "melee",
+      "animation_name": "melee",
+      "name": "左掌格开",
+      "variant": "artsPalm",
+      "startup_ticks": 14,
+      "active_ticks": 5,
+      "recovery_ticks": 18,
+      "cancel_window_start": 15,
+      "cancel_window_end": 36,
+      "damage": 64,
+      "down_value": 18,
+      "hitstun_ticks_override": 38,
+      "visual_color": [
+        0.27,
+        0.86,
+        1,
+        1
+      ],
+      "melee_hitbox_forward_m": 0.9,
+      "melee_hitbox_radius_m": 1.1,
+      "note": "左掌格开后，可点按格斗两次接右掌与术震。"
+    },
+    "melee_2": {
+      "move_id": "melee_2",
+      "animation_name": "melee_2",
+      "name": "右掌截击",
+      "variant": "artsPush",
+      "startup_ticks": 8,
+      "active_ticks": 5,
+      "recovery_ticks": 17,
+      "cancel_window_start": 10,
+      "cancel_window_end": 28,
+      "damage": 36,
+      "down_value": 12,
+      "hitstun_ticks_override": 34,
+      "visual_color": [
+        0.27,
+        0.86,
+        1,
+        1
+      ],
+      "melee_hitbox_forward_m": 1.1,
+      "melee_hitbox_radius_m": 1.35,
+      "note": "右掌截住敌人，命中后再次点按格斗释放术震。"
+    },
+    "melee_3": {
+      "move_id": "melee_3",
+      "animation_name": "melee_3",
+      "name": "右掌术震",
+      "variant": "artsPush",
+      "startup_ticks": 8,
+      "active_ticks": 5,
+      "recovery_ticks": 23,
+      "damage": 78,
+      "down_value": 100,
+      "visual_color": [
+        0.27,
+        0.86,
+        1,
+        1
+      ],
+      "melee_hitbox_forward_m": 1.1,
+      "melee_hitbox_radius_m": 1.35,
+      "note": "右掌将敌人击倒，结束近身连段。"
+    },
+    "special_melee": {
+      "move_id": "special_melee",
+      "animation_name": "special_melee",
+      "name": "奇美拉",
+      "variant": "chimera",
+      "startup_ticks": 30,
+      "active_ticks": 1,
+      "recovery_ticks": 4,
+      "is_ashidome": true,
+      "damage": 180,
+      "down_value": 100,
+      "projectile_speed_mps": 132,
+      "projectile_range_m": 61,
+      "projectile_radius_m": 0.76,
+      "visual_color": [
+        0.75,
+        0.16,
+        0.21,
+        1
+      ],
+      "projectile_visual_style": "originium_spear",
+      "homing_turn_rate_rad_per_sec": 0,
+      "red_lock_range_m": 56,
+      "aim_commit_tick": 10,
+      "note": "消耗三格情绪。起手至发射黄锁无敌，第十帧固定方向，黑色方晶沿射线逐节延伸，击倒首个目标。受击倒也获得一格情绪。",
+      "chimeraCast": true
+    }
+  },
+  "aiProfile": {
+    "gun": "mid",
+    "blade": [
+      "*",
+      "melee",
+      0.72
+    ],
+    "special": [
+      "if",
+      [
+        "and",
+        [
+          ">",
+          "distance",
+          6
+        ],
+        [
+          "<",
+          "distance",
+          35
+        ]
+      ],
+      1.55,
+      0.58
+    ],
+    "dash": [
+      "if",
+      [
+        ">",
+        "distance",
+        8
+      ],
+      1.2,
+      0.45
+    ]
+  }
+}

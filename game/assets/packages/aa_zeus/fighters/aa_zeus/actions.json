@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "fighter": "aa_zeus",
+  "clips": [
+    {
+      "move": "special_melee",
+      "variant": "zeusRushVolley",
+      "label": "雷光突击 · 压肩前倾",
+      "right": [
+        "guard",
+        "lead",
+        "open"
+      ],
+      "left": [
+        "draw",
+        "check",
+        "fan"
+      ],
+      "ground": "lunge",
+      "air": "thrust",
+      "side": -1,
+      "power": 1.04,
+      "keys": [
+        {
+          "at": 0
+        },
+        {
+          "at": 0.6,
+          "hipYaw": -10,
+          "chestYaw": -9,
+          "depth": 0.07
+        },
+        {
+          "at": 1,
+          "pitch": 8,
+          "bank": 9,
+          "drive": 0.06,
+          "airKnee": 0.18
+        },
+        {
+          "at": 1.55,
+          "bank": 4,
+          "pitch": 5
+        },
+        {
+          "at": 2,
+          "ribPitch": -6,
+          "bank": -4
+        },
+        {
+          "at": 3
+        }
+      ]
+    }
+  ]
+}

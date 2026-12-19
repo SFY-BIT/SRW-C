@@ -1,0 +1,295 @@
+{
+  "character_id": "noel",
+  "display_name": "Noel · 诺艾尔",
+  "cost": 2000,
+  "hp_max": 535,
+  "boost_max": 236,
+  "move_speed_ground": 5.3,
+  "move_speed_air": 5.95,
+  "awaken_type": "assault",
+  "awaken_max": 100,
+  "awaken_duration_ticks": 600,
+  "npr_rim_color": [
+    0.46,
+    0.93,
+    1,
+    1
+  ],
+  "npr_shadow_tint": [
+    0.31,
+    0.33,
+    0.53,
+    1
+  ],
+  "mecha": {},
+  "moves": {
+    "main_shot": {
+      "move_id": "main_shot",
+      "animation_name": "main_shot",
+      "startup_ticks": 7,
+      "active_ticks": 3,
+      "recovery_ticks": 15,
+      "cancel_window_start": 9,
+      "cancel_window_end": 24,
+      "cancel_routes": [
+        "sub_shot",
+        "special_shot",
+        "special_melee"
+      ],
+      "damage": 72,
+      "down_value": 35,
+      "ammo_max": 6,
+      "ammo_recover_ticks": 180,
+      "cooldown_ticks": 14,
+      "projectile_speed_mps": 35,
+      "projectile_range_m": 58,
+      "projectile_radius_m": 0.29,
+      "visual_color": [
+        0.48,
+        0.94,
+        1,
+        1
+      ],
+      "projectile_visual_style": "noel_rifle",
+      "homing_turn_rate_rad_per_sec": 1.12,
+      "red_lock_range_m": 36,
+      "note": "以短点射逼出横移，可接并翼贯穿炮、回旋剑盾或猫猫合击。"
+    },
+    "charge_shot": {
+      "move_id": "charge_shot",
+      "animation_name": "charge_shot",
+      "variant": "zoomLauncher",
+      "startup_ticks": 16,
+      "active_ticks": 4,
+      "recovery_ticks": 25,
+      "is_ashidome": true,
+      "damage": 132,
+      "down_value": 100,
+      "projectile_speed_mps": 96,
+      "projectile_range_m": 76,
+      "projectile_radius_m": 0.58,
+      "visual_color": [
+        0.48,
+        0.94,
+        1,
+        1
+      ],
+      "projectile_visual_style": "vsbr_heavy",
+      "homing_turn_rate_rad_per_sec": 0,
+      "red_lock_range_m": 44,
+      "note": "腰炮前伸，蓄满后射出一束重光，抓落地时单发命中即可击倒。"
+    },
+    "sub_shot": {
+      "move_id": "sub_shot",
+      "animation_name": "sub_shot",
+      "variant": "vsbrPair",
+      "startup_ticks": 15,
+      "active_ticks": 4,
+      "recovery_ticks": 26,
+      "damage": 60,
+      "down_value": 50,
+      "stun_kind": "spin",
+      "ammo_max": 2,
+      "ammo_recover_ticks": 226,
+      "cooldown_ticks": 56,
+      "projectile_speed_mps": 126,
+      "projectile_range_m": 74,
+      "projectile_radius_m": 0.28,
+      "visual_color": [
+        0.48,
+        0.94,
+        1,
+        1
+      ],
+      "projectile_visual_style": "vsbr_lance",
+      "homing_turn_rate_rad_per_sec": 0,
+      "red_lock_range_m": 40,
+      "piercesGuard": true,
+      "note": "双炮在 40 米内红锁，可抓远处的落地硬直。齐射贯穿未觉醒的正面盾，两束全中即击倒。弹道出膛后固定，单束擦中可追击。"
+    },
+    "special_shot": {
+      "move_id": "special_shot",
+      "animation_name": "special_shot",
+      "variant": "saberSpin",
+      "startup_ticks": 9,
+      "active_ticks": 18,
+      "recovery_ticks": 23,
+      "cancel_window_start": 9,
+      "cancel_window_end": 38,
+      "damage": 60,
+      "down_value": 20,
+      "hitstun_ticks_override": 30,
+      "ammo_max": 1,
+      "ammo_recover_ticks": 260,
+      "cooldown_ticks": 32,
+      "visual_color": [
+        0.48,
+        0.94,
+        1,
+        1
+      ],
+      "rush_distance_m": 9.5,
+      "rush_speed_mps": 42,
+      "stop_on_contact": true,
+      "melee_followup": "hit",
+      "melee_hitbox_forward_m": 1.04,
+      "melee_hitbox_radius_m": 0.96,
+      "travel": {
+        "start": 1.2,
+        "end": 0.18
+      },
+      "shield_radius_m": 1.16,
+      "note": "旋剑突进时抵挡前方七十度内的普通射击。命中停步可接格斗，侧后方、格斗和爆风均可打断。"
+    },
+    "melee": {
+      "move_id": "melee",
+      "animation_name": "melee",
+      "startup_ticks": 8,
+      "active_ticks": 5,
+      "recovery_ticks": 17,
+      "cancel_window_start": 10,
+      "cancel_window_end": 27,
+      "damage": 55,
+      "down_value": 15,
+      "hitstun_ticks_override": 34,
+      "visual_color": [
+        0.48,
+        0.94,
+        1,
+        1
+      ],
+      "melee_lunge_speed": 27,
+      "melee_lunge_max_range_m": 10,
+      "melee_lunge_stop_distance_m": 1.46,
+      "melee_hitbox_forward_m": 1.85,
+      "melee_hitbox_radius_m": 1.14
+    },
+    "melee_2": {
+      "move_id": "melee_2",
+      "animation_name": "melee_2",
+      "startup_ticks": 9,
+      "active_ticks": 5,
+      "recovery_ticks": 18,
+      "cancel_window_start": 11,
+      "cancel_window_end": 28,
+      "damage": 67,
+      "down_value": 20,
+      "hitstun_ticks_override": 34,
+      "visual_color": [
+        0.48,
+        0.94,
+        1,
+        1
+      ],
+      "melee_lunge_speed": 27,
+      "melee_lunge_max_range_m": 10,
+      "melee_lunge_stop_distance_m": 1.46,
+      "melee_hitbox_forward_m": 1.85,
+      "melee_hitbox_radius_m": 1.14
+    },
+    "melee_3": {
+      "move_id": "melee_3",
+      "animation_name": "melee_3",
+      "startup_ticks": 11,
+      "active_ticks": 6,
+      "recovery_ticks": 22,
+      "cancel_window_start": 13,
+      "cancel_window_end": 31,
+      "damage": 93,
+      "down_value": 65,
+      "hitstun_ticks_override": 34,
+      "visual_color": [
+        0.48,
+        0.94,
+        1,
+        1
+      ],
+      "melee_lunge_speed": 27,
+      "melee_lunge_max_range_m": 10,
+      "melee_lunge_stop_distance_m": 1.46,
+      "melee_hitbox_forward_m": 1.85,
+      "melee_hitbox_radius_m": 1.14
+    },
+    "special_melee": {
+      "move_id": "special_melee",
+      "animation_name": "special_melee",
+      "variant": "mepe",
+      "startup_ticks": 7,
+      "active_ticks": 34,
+      "recovery_ticks": 21,
+      "cancel_window_start": 41,
+      "cancel_window_end": 57,
+      "cancel_routes": [
+        "melee",
+        "main_shot",
+        "sub_shot"
+      ],
+      "damage": 70,
+      "down_value": 32,
+      "hitstun_ticks_override": 35,
+      "hitstop_ticks_override": 3,
+      "sustainedLockBreak": true,
+      "ammo_max": 1,
+      "ammo_recover_ticks": 600,
+      "cooldown_ticks": 0,
+      "visual_color": [
+        0.48,
+        0.94,
+        1,
+        1
+      ],
+      "red_lock_range_m": 20,
+      "rush_distance_m": 20,
+      "melee_hitbox_forward_m": 1.12,
+      "melee_hitbox_radius_m": 0.93,
+      "travel": {
+        "approach": true,
+        "limit": 20,
+        "exit": -1.05,
+        "start": 0.85,
+        "end": 0.18
+      },
+      "cloneDamage": 40,
+      "cloneDown": 17,
+      "followHeight": true,
+      "damage_correction_per_hit_pct": 5,
+      "note": "四猫在身前合击，最多突进 20 米，全中击倒。冲锋后，左猫施放两次并翼贯穿炮，右猫施放两次回旋剑盾，前猫跟随本体拦截普通子弹。五秒推进强化结束时三猫一起退场，开始装填。冲锋起手至收招期间，对手只能绿锁本体。"
+    }
+  },
+  "aiProfile": {
+    "gun": [
+      "*",
+      "mid",
+      0.86
+    ],
+    "blade": [
+      "*",
+      "melee",
+      1.1
+    ],
+    "special": [
+      "if",
+      [
+        "or",
+        "targetLanding",
+        "targetShielding"
+      ],
+      1.48,
+      [
+        "*",
+        "mid",
+        0.58
+      ]
+    ],
+    "dash": [
+      "if",
+      [
+        "<",
+        "distance",
+        13
+      ],
+      1.08,
+      0.22
+    ]
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "fighter": "dingirsu",
+  "clips": [
+    {
+      "move": "main_shot", "variant": "dingirsuCone", "label": "宵星震波 · 收枪蓄力",
+      "right": ["chamber", "stab", "lead"], "left": ["cover", "guard", "rest"],
+      "ground": "brace", "air": "recoil", "side": 1, "power": 0.94,
+      "keys": [
+        {"at": 0}, {"at": 0.6, "chestYaw": -12, "ribPitch": -6, "depth": 0.055},
+        {"at": 1, "chestYaw": 7, "ribPitch": 6, "drive": 0.07},
+        {"at": 1.65, "ribPitch": -5, "drive": -0.04}, {"at": 2.65}
+      ]
+    },
+    {
+      "move": "special_melee", "variant": "dingirsuShieldRush", "label": "举盾前压",
+      "right": ["draw", "chamber", "lead"], "left": ["cover", "check", "guard"],
+      "ground": "brace", "air": "carve", "side": -1, "power": 0.95,
+      "keys": [
+        {"at": 0}, {"at": 0.55, "chestYaw": -9, "depth": 0.08},
+        {"at": 1, "chestYaw": -16, "ribPitch": 8, "shift": -0.055},
+        {"at": 2, "chestYaw": -10, "ribPitch": 5}, {"at": 3}
+      ]
+    },
+    {
+      "move": "special_melee", "variant": "dingirsuLanceCharge", "label": "破阵冲锋 · 转肩贯刺",
+      "right": ["chamber", "stab", "lead"], "left": ["guard", "open", "balance"],
+      "ground": "lunge", "air": "thrust", "side": 1, "power": 1.08,
+      "keys": [
+        {"at": 0}, {"at": 0.45, "chestYaw": -14, "ribPitch": -4},
+        {"at": 1, "chestYaw": 13, "drive": 0.12, "ribPitch": 8},
+        {"at": 2, "chestYaw": 8, "drive": 0.06}, {"at": 2.8}
+      ]
+    },
+    {
+      "move": "melee_3", "variant": "dingirsuGrappleSlam", "label": "宵星坠落 · 挑高下砸",
+      "right": ["high", "cut", "low"], "left": ["check", "balance", "guard"],
+      "ground": "crush", "air": "dive", "side": 1, "power": 1.05,
+      "keys": [
+        {"at": 0}, {"at": 0.48, "ribPitch": -12, "chestYaw": -9},
+        {"at": 1, "ribPitch": 14, "chestYaw": 9, "depth": 0.09},
+        {"at": 1.9, "ribPitch": 8, "depth": 0.045}, {"at": 2.85}
+      ]
+    }
+  ]
+}

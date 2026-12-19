@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "fighter": "franz_alpha",
+  "clips": [
+    {
+      "move": "special_melee",
+      "variant": "alphaRetreatVolley",
+      "label": "后撤连射 · 左臂配平",
+      "right": [
+        "chamber",
+        "lead",
+        "check"
+      ],
+      "left": [
+        "cover",
+        "balance",
+        "guard"
+      ],
+      "ground": "slip",
+      "air": "recoil",
+      "side": 1,
+      "power": 1.03,
+      "keys": [
+        {
+          "at": 0
+        },
+        {
+          "at": 0.65,
+          "chestYaw": 12,
+          "depth": 0.08
+        },
+        {
+          "at": 1,
+          "bank": -8,
+          "ribPitch": -8,
+          "shift": -0.09
+        },
+        {
+          "at": 1.4,
+          "bank": -5,
+          "ribPitch": 2
+        },
+        {
+          "at": 1.75,
+          "bank": -4,
+          "ribPitch": -5
+        },
+        {
+          "at": 2.5
+        },
+        {
+          "at": 3
+        }
+      ]
+    }
+  ]
+}

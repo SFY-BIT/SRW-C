@@ -1,0 +1,34 @@
+{
+  "id": "verdant_vault",
+  "theme": "verdant_vault",
+  "name": "樱庭教学区",
+  "callSign": "CHIME COURT",
+  "brief": "钟楼中庭 · 架空连廊",
+  "radius": 75,
+  "palette": ["#a6ccd2", "#f9ddc8", "#d1c1ae", "#496d70", "#b96c70", "#f7eac9"],
+  "cover": [
+    [-7, -11, 10, 4, 2.6],
+    [7, 11, 10, 4, 2.6],
+    [-22, 13, 6, 10, 4.9, "station"],
+    [22, -13, 6, 10, 4.9, "station"],
+    [-36, -25.5, 5, 12, 3.4, "screen"],
+    [36, 25.5, 5, 12, 3.4, "screen"],
+    [-51, 37.5, 9, 6, 4.3, "station"],
+    [51, -37.5, 9, 6, 4.3, "station"]
+  ],
+  "breakableCover": [[0, 210], [1, 210], [2, 350], [3, 350], [4, 210], [5, 210]],
+  "crossings": [
+    [16, 12, 4.6, 13, 4.5, 0.54],
+    [-16, -12, 4.6, 13, 4.5, 0.54]
+  ],
+  "P1Spawn": [-15, 0, 3],
+  "EnemySpawn": [15, 0, -3],
+  "assets": {
+    "preview": "preview.webp",
+    "music": "music.mp3",
+    "sky": "sky.webp",
+    "skyCompact": "sky-compact.webp",
+    "reflection": "reflection.webp",
+    "architecture": "architecture.webp"
+  }
+}

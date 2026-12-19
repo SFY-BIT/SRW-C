@@ -1,0 +1,31 @@
+{
+  "id": "solar_kiln",
+  "theme": "solar_kiln",
+  "name": "日冕能源工坊",
+  "callSign": "HELIO WORKS",
+  "brief": "集热塔下 · 折线炉墙",
+  "radius": 70,
+  "palette": ["#91718b", "#ffcb8a", "#846b6a", "#4b4050", "#ff884b", "#ffe8a1"],
+  "cover": [
+    [-6, 7, 4, 10, 4.2, "screen"],
+    [6, -7, 4, 10, 4.2, "screen"],
+    [-15, -14, 10, 4, 2.05],
+    [15, 14, 10, 4, 2.05],
+    [-36, 10.5, 6, 8, 5.9, "station"],
+    [36, -10.5, 6, 8, 5.9, "station"],
+    [-52.5, -28.5, 9, 6, 4.9, "station"],
+    [52.5, 28.5, 9, 6, 4.9, "station"]
+  ],
+  "breakableCover": [[0, 210], [1, 210], [2, 210], [3, 210], [4, 350], [5, 350]],
+  "crossings": [],
+  "P1Spawn": [-14, 0, -4],
+  "EnemySpawn": [14, 0, 4],
+  "assets": {
+    "preview": "preview.webp",
+    "music": "music.mp3",
+    "sky": "sky.webp",
+    "skyCompact": "sky-compact.webp",
+    "reflection": "reflection.webp",
+    "architecture": "architecture.webp"
+  }
+}

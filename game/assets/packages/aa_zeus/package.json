@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "aa_zeus",
+  "name": "神机兵装 · 天霆号阿宙斯",
+  "version": "1.0.0",
+  "fighters": [
+    "aa_zeus"
+  ],
+  "stages": []
+}

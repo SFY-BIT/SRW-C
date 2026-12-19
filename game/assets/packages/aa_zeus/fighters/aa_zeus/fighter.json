@@ -1,0 +1,20 @@
+{
+  "id": "aa_zeus",
+  "combat": "moves.json",
+  "choreography": "actions.json",
+  "assets": {
+    "standard": "models/standard/aa_zeus.glb",
+    "high": "models/high/aa_zeus.glb",
+    "banner": "art/banner.webp",
+    "card": "art/card.webp",
+    "full": "art/full.webp"
+  },
+  "icons": {
+    "main_shot": "art/icons/main_shot.webp",
+    "charge_shot": "art/icons/charge_shot.webp",
+    "sub_shot": "art/icons/sub_shot.webp",
+    "special_shot": "art/icons/special_shot.webp",
+    "melee": "art/icons/melee.webp",
+    "special_melee": "art/icons/special_melee.webp"
+  }
+}

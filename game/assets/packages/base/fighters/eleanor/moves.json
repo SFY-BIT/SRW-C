@@ -1,0 +1,287 @@
+{
+  "character_id": "eleanor",
+  "display_name": "Eleanor",
+  "cost": 2500,
+  "hp_max": 615,
+  "boost_max": 246,
+  "move_speed_ground": 5.2,
+  "move_speed_air": 5.65,
+  "awaken_type": "blast",
+  "awaken_max": 100,
+  "awaken_duration_ticks": 600,
+  "npr_rim_color": [
+    1,
+    0.78,
+    0.39,
+    1
+  ],
+  "npr_shadow_tint": [
+    0.47,
+    0.37,
+    0.62,
+    1
+  ],
+  "mecha": {},
+  "moves": {
+    "main_shot": {
+      "move_id": "main_shot",
+      "animation_name": "main_shot",
+      "variant": "giltRay",
+      "startup_ticks": 12,
+      "active_ticks": 24,
+      "recovery_ticks": 18,
+      "cancel_window_start": 19,
+      "cancel_window_end": 51,
+      "damage": 115,
+      "down_value": 100,
+      "ammo_max": 4,
+      "ammo_recover_ticks": 120,
+      "cooldown_ticks": 27,
+      "visual_color": [
+        1,
+        0.78,
+        0.39,
+        1
+      ],
+      "red_lock_range_m": 35,
+      "is_beam": true,
+      "beam_count": 1,
+      "beam_length_m": 60,
+      "beam_radius_m": 0.61,
+      "beam_tick_interval": 24,
+      "beam_damage_per_tick": 135,
+      "beam_tracks_target": false,
+      "beam_blocked_by_terrain": true,
+      "aim_commit_tick": 7,
+      "note": "掌前法阵在起手第 7 帧定下瞄点，第 11 帧出光。提前横移可避开射线。光束持续 0.4 秒，照射中可移动，命中即强制倒地。"
+    },
+    "charge_shot": {
+      "move_id": "charge_shot",
+      "animation_name": "charge_shot",
+      "variant": "starBall",
+      "startup_ticks": 20,
+      "active_ticks": 31,
+      "recovery_ticks": 20,
+      "is_ashidome": true,
+      "damage": 44,
+      "down_value": 7,
+      "stagger_value": 34,
+      "stun_kind": "spin",
+      "hitstun_ticks_override": 10,
+      "projectile_range_m": 54,
+      "projectile_radius_m": 0.35,
+      "visual_color": [
+        0.7,
+        0.46,
+        1,
+        1
+      ],
+      "projectile_visual_style": "astral_pearl",
+      "homing_turn_rate_rad_per_sec": 0,
+      "red_lock_range_m": 38,
+      "burst_alt_visual_color": [
+        1,
+        0.78,
+        0.39,
+        1
+      ],
+      "note": "三拍舞曲。三道扇面共 39 枚光球交错向前，第二拍偏转半个弹位，出手方向固定。"
+    },
+    "sub_shot": {
+      "move_id": "sub_shot",
+      "animation_name": "sub_shot",
+      "variant": "courtWard",
+      "startup_ticks": 8,
+      "active_ticks": 54,
+      "recovery_ticks": 22,
+      "is_ashidome": true,
+      "damage": 0,
+      "down_value": 0,
+      "ammo_max": 1,
+      "ammo_recover_ticks": 270,
+      "cooldown_ticks": 270,
+      "visual_color": [
+        1,
+        0.78,
+        0.39,
+        1
+      ],
+      "red_lock_range_m": 32,
+      "note": "金光覆身，举镜 0.9 秒反射迎面飞弹。正面接住光束或格斗时自动射回一道金光，每次举镜限一次。格挡后 14 帧内可接格斗、特格或主射。背侧和领域可破盾。"
+    },
+    "special_shot": {
+      "move_id": "special_shot",
+      "animation_name": "special_shot",
+      "variant": "blackSun",
+      "startup_ticks": 25,
+      "active_ticks": 6,
+      "recovery_ticks": 28,
+      "is_ashidome": true,
+      "damage": 28,
+      "down_value": 8,
+      "hitstun_ticks_override": 7,
+      "hitstop_ticks_override": 1,
+      "ammo_max": 1,
+      "ammo_recover_ticks": 490,
+      "cooldown_ticks": 490,
+      "visual_color": [
+        0.98,
+        0.19,
+        0.08,
+        1
+      ],
+      "red_lock_range_m": 37,
+      "field_range_m": 22,
+      "field_radius_m": 5.4,
+      "field_ticks": 144,
+      "field_windup": 18,
+      "collapseDamage": 92,
+      "note": "落杖唤出一轮黑日，最远 22 米。赤色吸积盘牵引 5.4 米内的目标，持续 2.4 秒；视界最终坍缩，将仍在范围内的敌人击倒。掩体可阻断引力。"
+    },
+    "melee": {
+      "move_id": "melee",
+      "animation_name": "melee",
+      "variant": "lightFoil",
+      "startup_ticks": 9,
+      "active_ticks": 5,
+      "recovery_ticks": 19,
+      "cancel_window_start": 11,
+      "cancel_window_end": 32,
+      "damage": 62,
+      "down_value": 16,
+      "hitstun_ticks_override": 30,
+      "visual_color": [
+        1,
+        0.78,
+        0.39,
+        1
+      ],
+      "melee_lunge_speed": 17,
+      "melee_lunge_max_range_m": 11,
+      "melee_lunge_stop_distance_m": 2,
+      "melee_hitbox_forward_m": 2,
+      "melee_hitbox_radius_m": 1.4
+    },
+    "melee_2": {
+      "move_id": "melee_2",
+      "animation_name": "melee_2",
+      "variant": "lightFoil",
+      "startup_ticks": 11,
+      "active_ticks": 5,
+      "recovery_ticks": 20,
+      "cancel_window_start": 13,
+      "cancel_window_end": 35,
+      "damage": 73,
+      "down_value": 20,
+      "hitstun_ticks_override": 30,
+      "visual_color": [
+        1,
+        0.78,
+        0.39,
+        1
+      ],
+      "melee_lunge_speed": 17,
+      "melee_lunge_max_range_m": 11,
+      "melee_lunge_stop_distance_m": 2,
+      "melee_hitbox_forward_m": 2,
+      "melee_hitbox_radius_m": 1.4
+    },
+    "melee_3": {
+      "move_id": "melee_3",
+      "animation_name": "melee_3",
+      "variant": "lightFoil",
+      "startup_ticks": 14,
+      "active_ticks": 6,
+      "recovery_ticks": 24,
+      "cancel_window_start": 16,
+      "cancel_window_end": 43,
+      "damage": 99,
+      "down_value": 64,
+      "hitstun_ticks_override": 30,
+      "visual_color": [
+        1,
+        0.78,
+        0.39,
+        1
+      ],
+      "melee_lunge_speed": 17,
+      "melee_lunge_max_range_m": 11,
+      "melee_lunge_stop_distance_m": 2,
+      "melee_hitbox_forward_m": 2,
+      "melee_hitbox_radius_m": 1.4
+    },
+    "special_melee": {
+      "move_id": "special_melee",
+      "animation_name": "special_melee",
+      "variant": "starCrown",
+      "startup_ticks": 22,
+      "active_ticks": 6,
+      "recovery_ticks": 27,
+      "is_ashidome": true,
+      "damage": 61,
+      "down_value": 24,
+      "hitstun_ticks_override": 19,
+      "ammo_max": 1,
+      "ammo_recover_ticks": 220,
+      "cooldown_ticks": 220,
+      "projectile_speed_mps": 36,
+      "projectile_range_m": 60,
+      "projectile_radius_m": 0.36,
+      "visual_color": [
+        1,
+        0.78,
+        0.39,
+        1
+      ],
+      "projectile_visual_style": "crown_star",
+      "homing_turn_rate_rad_per_sec": 0,
+      "red_lock_range_m": 46,
+      "burst_alt_visual_color": [
+        0.7,
+        0.46,
+        1,
+        1
+      ],
+      "note": "抬手展开天球仪，21 枚星芒命中附带麻痹。中央星矢先到，两圈星芒错时封住上下和两翼。射程 60 米，出手后定向。"
+    }
+  },
+  "aiProfile": {
+    "gun": [
+      "+",
+      [
+        "*",
+        "mid",
+        0.9
+      ],
+      0.2
+    ],
+    "blade": [
+      "*",
+      "melee",
+      0.8
+    ],
+    "special": [
+      "if",
+      [
+        "and",
+        [
+          ">",
+          "distance",
+          8
+        ],
+        [
+          "<",
+          "distance",
+          26
+        ]
+      ],
+      0.93,
+      0.12
+    ],
+    "dash": [
+      "*",
+      "boost",
+      0.35
+    ]
+  }
+}

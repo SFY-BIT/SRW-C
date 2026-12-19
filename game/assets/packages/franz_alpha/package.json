@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "franz_alpha",
+  "name": "弗朗茨重工 · 原型机",
+  "version": "1.0.0",
+  "fighters": [
+    "franz_alpha"
+  ],
+  "stages": []
+}

@@ -1,0 +1,36 @@
+{
+  "id": "tidal_lock",
+  "theme": "tidal_lock",
+  "name": "白帆海洋实习场",
+  "callSign": "SAIL LAB",
+  "brief": "沙滩栈道 · 潮位观测台",
+  "radius": 83,
+  "palette": ["#78cbe3", "#e6eee2", "#e7cda2", "#386875", "#ec7857", "#e3f8ed"],
+  "cover": [
+    [-14, 8, 7, 4, 2.8, "screen"],
+    [14, -8, 7, 4, 2.8, "screen"],
+    [-28, -12, 7, 10, 5.4, "station"],
+    [28, 12, 7, 10, 5.4, "station"],
+    [-33, 17, 5, 14, 3.6, "screen"],
+    [33, -17, 5, 14, 3.6, "screen"],
+    [-13, 30, 12, 5, 2.3],
+    [13, -30, 12, 5, 2.3],
+    [-63, -40.5, 8, 7, 4.4, "station"],
+    [63, 40.5, 8, 7, 4.4, "station"]
+  ],
+  "breakableCover": [[0, 210], [1, 210], [2, 350], [3, 350], [4, 210], [5, 210], [6, 210], [7, 210]],
+  "crossings": [
+    [10, -17, 12, 4, 3.65, 0.48],
+    [-10, 17, 12, 4, 3.65, 0.48]
+  ],
+  "P1Spawn": [-17, 0, 0],
+  "EnemySpawn": [17, 0, 0],
+  "assets": {
+    "preview": "preview.webp",
+    "music": "music.mp3",
+    "sky": "sky.webp",
+    "skyCompact": "sky-compact.webp",
+    "reflection": "reflection.webp",
+    "architecture": "architecture.webp"
+  }
+}

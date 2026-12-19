@@ -1,0 +1,20 @@
+{
+  "id": "franz_alpha",
+  "combat": "moves.json",
+  "choreography": "actions.json",
+  "assets": {
+    "standard": "models/standard/franz_alpha.glb",
+    "high": "models/high/franz_alpha.glb",
+    "banner": "art/banner.webp",
+    "card": "art/card.webp",
+    "full": "art/full.webp"
+  },
+  "icons": {
+    "main_shot": "art/icons/main_shot.webp",
+    "charge_shot": "art/icons/sub_shot.webp",
+    "sub_shot": "art/icons/charge_shot.webp",
+    "special_shot": "art/icons/special_shot.webp",
+    "melee": "art/icons/melee.webp",
+    "special_melee": "art/icons/special_melee.webp"
+  }
+}

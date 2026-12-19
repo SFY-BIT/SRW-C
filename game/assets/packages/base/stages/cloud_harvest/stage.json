@@ -1,0 +1,35 @@
+{
+  "id": "cloud_harvest",
+  "theme": "cloud_harvest",
+  "name": "云海风场",
+  "callSign": "CLOUD HARVEST",
+  "brief": "高空跑道 · 光伏连廊",
+  "radius": 98,
+  "palette": ["#7cbce0", "#fde6c5", "#a5aba2", "#587b80", "#cf995c", "#e3ffdc"],
+  "cover": [
+    [-16, 10, 9, 6, 2.3],
+    [16, -10, 9, 6, 2.3],
+    [-30, -9, 7, 8, 5.2, "station"],
+    [30, 9, 7, 8, 5.2, "station"],
+    [-8, -18, 5, 9, 3.5, "screen"],
+    [8, 18, 5, 9, 3.5, "screen"],
+    [-73.5, -45, 10, 8, 6.2, "station"],
+    [73.5, 45, 10, 8, 6.2, "station"],
+    [-25.5, 82.5, 10, 5, 2.6],
+    [25.5, -82.5, 10, 5, 2.6]
+  ],
+  "breakableCover": [[0, 210], [1, 210], [2, 350], [3, 350], [4, 210], [5, 210], [8, 210], [9, 210]],
+  "crossings": [
+    [2.3, -10.5, 15, 6.4, 4.4, 0.72],
+    [-2.3, 10.5, 15, 6.4, 4.4, 0.72]
+  ],
+  "P1Spawn": [-18.5, 0, 0],
+  "EnemySpawn": [18.5, 0, 0],
+  "assets": {
+    "preview": "preview.webp",
+    "music": "music.mp3",
+    "sky": "sky.webp",
+    "skyCompact": "sky-compact.webp",
+    "reflection": "reflection.webp"
+  }
+}

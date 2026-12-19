@@ -1,0 +1,35 @@
+{
+  "id": "polar_dock",
+  "theme": "polar_dock",
+  "name": "极夜船坞",
+  "callSign": "POLAR DOCK",
+  "brief": "蓝调货港 · 装卸高台",
+  "radius": 80,
+  "palette": ["#344b70", "#9fbac9", "#748697", "#3b5068", "#e19a52", "#80fff4"],
+  "cover": [
+    [-10, -12, 15, 5, 3],
+    [10, 12, 15, 5, 3],
+    [-28, -14, 7, 9, 5.8, "station"],
+    [28, 14, 7, 9, 5.8, "station"],
+    [-7, 24, 5, 11, 3.3, "screen"],
+    [7, -24, 5, 11, 3.3, "screen"],
+    [-40.5, 34.5, 11, 5, 4],
+    [40.5, -34.5, 11, 5, 4],
+    [-60, -39, 9, 7, 5.2, "station"],
+    [60, 39, 9, 7, 5.2, "station"]
+  ],
+  "breakableCover": [[0, 280], [1, 280], [2, 350], [3, 350], [4, 210], [5, 210], [6, 280], [7, 280]],
+  "crossings": [
+    [9, 0, 4.1, 15, 4.05, 1.03],
+    [-9, 0, 4.1, 15, 4.05, 1.03]
+  ],
+  "P1Spawn": [-17, 0, 0],
+  "EnemySpawn": [17, 0, 0],
+  "assets": {
+    "preview": "preview.webp",
+    "music": "music.mp3",
+    "sky": "sky.webp",
+    "skyCompact": "sky-compact.webp",
+    "reflection": "reflection.webp"
+  }
+}
