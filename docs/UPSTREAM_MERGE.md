@@ -40,7 +40,7 @@ git switch --detach 08275d52e64ee371283e2ac5d697920106a09c8f
 git lfs pull
 ```
 
-将[覆盖包](upstream/SRW-C-08275d5.zip)解压至这个干净目录，保留官方其余文件。官方源码 ZIP 中可能只有 LFS 指针，缺少实际模型会导致载入失败。请先提交或另存已有改动。覆盖包 SHA-256 为 `8564574501ac63dced98dc0582e92df64cd8daf85dcac92a522dd891326cc2d1`。
+将[覆盖包](upstream/SRW-C-08275d5.zip)解压至这个干净目录，保留官方其余文件。官方源码 ZIP 中可能只有 LFS 指针，缺少实际模型会导致载入失败。请先提交或另存已有改动。覆盖包 SHA-256 为 `311d92697e4c75ba1d09741ff469fd2d9ed7992218d5676ce62ce20657af7aee`。
 
 ```sh
 npm ci
@@ -65,7 +65,7 @@ node verify-sfy.mjs
 npm start
 ```
 
-[生成器](../tools/merge-official.mjs)校验 14 个官方 Web 脚本、联机摘要脚本和包目录索引的内容摘要，拒绝已有输出路径。后续官方更新应先重审差异。直接审代码可看 [engine.patch](upstream/engine.patch)，其中不含独立的三机资源目录，单独应用时还需要从覆盖包取出 assets/packages/sfy 和 SFY 署名、许可文件。覆盖包已包含补丁结果，两种方法任选其一。
+[生成器](../tools/merge-official.mjs)校验 18 个官方 Web 脚本、联机摘要脚本和包目录索引的内容摘要，拒绝已有输出路径。后续官方更新应先重审差异。直接审代码可看 [engine.patch](upstream/engine.patch)，其中不含独立的三机资源目录与 SRW-C 曲库音频，单独应用时还需要从覆盖包取出 `assets/packages/sfy`、`assets/audio/srw` 和 SFY 署名、许可文件。覆盖包已包含补丁结果与双曲库（官方 BGM / SRW-C 曲库），两种方法任选其一。
 
 ## 4. 第二版的接入边界
 

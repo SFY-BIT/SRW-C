@@ -1,5 +1,5 @@
 import {bladeBeat,contactStroke} from "./impact-timing.js";
-import {stageEntry} from "./stage-packages.js";
+import {stageEntry, stageTrack} from "./stage-packages.js";
 import {fighterEntry} from "./fighter-packages.js";
 import { earMix, moonEffect, fighterLineCandidates, candidatesForLine, availableLines, linePriority, shotTake } from "./fighter-audio.js";
 import { battleSong, songInfo } from "./battle-music.js";
@@ -21,6 +21,7 @@ async function requestAsset(name) {
 }
 
 const optionalTracks = new Set(["select", "victory", "defeat"]);
+const isOptionalTrack = key => optionalTracks.has(key) || key?.startsWith("official/") || key?.startsWith("srw/");
 const hudCues = {
   lockSwitch:"lock_switch", chargeReady:"charge_ready", overheat:"overheat", boostRecover:"boost_recover",
   ammoEmpty:"ammo_empty", ammoReload:"ammo_reload", cancelSnap:"cancel_snap", awakenReady:"awaken_ready",
@@ -188,7 +189,7 @@ export class AudioBus {
   setBattleMusic(stage, opts = {}) {
     this.stage = stage;
     const preferred = this.settings.battleBgm;
-    const {track, entry} = battleSong(stage, this.missingTracks.has(preferred) ? "auto" : preferred);
+    const {track, entry} = battleSong(stage, this.missingTracks.has(preferred) ? "auto" : preferred, this.settings.bgmPack);
     if (opts.restart || this.battleTrack !== track) {
       this.battleTrack = track;
       this.climax = false;
@@ -262,18 +263,18 @@ export class AudioBus {
         buffer = await decoding;
       } catch (error) {
         if (this.tracks.get(key) === decoding) this.tracks.delete(key);
-        if (optionalTracks.has(key)) this.missingTracks.add(key);
+        if (isOptionalTrack(key)) this.missingTracks.add(key);
         else console.warn("Stage music", key, error);
       }
     }
     if (revision !== this.musicRevision || this.track !== key || this.hidden || this.paused) return;
     if (!buffer) {
-      if (optionalTracks.has(key)) {
+      if (isOptionalTrack(key)) {
         if (key === "victory" || key === "defeat") this.tacticalCue("result_fanfare", {volume:.52});
         if (key === this.battleTrack && this.stage) {
-          const {track, entry} = battleSong(this.stage);
-          this.track = this.battleTrack = track;
-          this.offset = entry;
+          const fallback = stageTrack(this.stage) ?? "menu";
+          this.track = this.battleTrack = fallback;
+          this.offset = 0;
         } else {
           this.track = "menu";
           this.offset = 0;

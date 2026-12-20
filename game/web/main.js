@@ -479,7 +479,12 @@ function tutorialModes() {
   $("page").insertAdjacentHTML("beforeend", `<p class="details">${t("使用基础机体「弗朗茨·阿尔法（RGF-101）」进行三阶段循序渐进训练：从 WASD/BD/Step/惯性跳，到五大武装与红绿锁差异，再到实战取消与 2v2 切锁继承。")}</p>`);
 }
 function bgmOptions() {
-  return {battleBgm:cfg.battleBgm, onBattleBgmChange(track) { cfg.battleBgm = track; save(cfg); }};
+  return {
+    battleBgm: cfg.battleBgm,
+    bgmPack: cfg.bgmPack,
+    onBattleBgmChange(track) { cfg.battleBgm = track; save(cfg); },
+    onBgmPackChange(pack) { cfg.bgmPack = pack; save(cfg); },
+  };
 }
 function musicLibrary() {
   title("music", t("SOUNDTRACK"), t("BGM 库"), home);
@@ -1136,7 +1141,7 @@ function maps() {
         $("caption").className = "profile hide-small arena-caption";
         $("caption").innerHTML = "<small></small><strong></strong>";
         $("caption").querySelector("small").textContent =
-          t("{0}　/　{1} × {1} m　/　♫ {2}", arena.callSign, arena.radius * 2, t(songInfo(battleSong(s, cfg.battleBgm).track).title));
+          t("{0}　/　{1} × {1} m　/　♫ {2}", arena.callSign, arena.radius * 2, t(songInfo(battleSong(s, cfg.battleBgm, cfg.bgmPack).track).title));
         $("caption").querySelector("strong").textContent = t(arena.name);
         $("art").append($("caption"));
       });

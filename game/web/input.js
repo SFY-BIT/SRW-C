@@ -400,6 +400,7 @@ const base = () => ({
   comboChords: true,
   motionStyle: "steady",
   battleBgm: "auto",
+  bgmPack: "srw",
   quality: 1,
   difficulty: 1,
 });
@@ -426,6 +427,7 @@ export function preferences() {
     if (typeof raw.comboChords === "boolean") s.comboChords=raw.comboChords;
     if (typeof raw.actionCamera === "boolean") s.actionCamera = raw.actionCamera;
     if (typeof raw.battleBgm === "string") s.battleBgm = raw.battleBgm;
+    if (["official", "srw"].includes(raw.bgmPack)) s.bgmPack = raw.bgmPack;
     for (let i = 0; i < defaults.length; i++)
       for (const k of Object.keys(defaults[i]))
         if (typeof raw.binds?.[i]?.[k] === "string")

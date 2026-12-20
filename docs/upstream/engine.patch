@@ -408,10 +408,10 @@ index 0000000..8adb34d
 +}
 diff --git b/verify-sfy.mjs b/verify-sfy.mjs
 new file mode 100644
-index 0000000..86eeeb2
+index 0000000..3d5efbb
 --- /dev/null
 +++ b/verify-sfy.mjs
-@@ -0,0 +1,114 @@
+@@ -0,0 +1,127 @@
 +import {readFileSync} from "node:fs";
 +import {createHash} from "node:crypto";
 +import assert from "node:assert/strict";
@@ -526,6 +526,19 @@ index 0000000..86eeeb2
 +assert.deepEqual(padTrial(["left",...Array(12).fill(null),"left"]).steps,[[13,0]]);
 +assert.deepEqual(padTrial(["left",...Array(13).fill(null),"left"]).steps,[]);
 +console.log("D-pad and analog Step, both seats, burst and 12-frame boundary passed.");
++
++import {existsSync} from "node:fs";
++import {battleSelectableTracks,battleSong,musicCatalog} from "./web/battle-music.js";
++assert.equal(musicCatalog().length,20);
++assert.equal(battleSelectableTracks().filter(s=>s.pack==="official").length,8);
++assert.equal(battleSelectableTracks().filter(s=>s.pack==="srw").length,8);
++assert.equal(battleSong("tidal_lock","auto","official").track,"tidal_lock_vocal");
++assert.equal(battleSong("tidal_lock","auto","srw").track,"srw/tidal_lock");
++assert.equal(battleSong("tidal_lock","srw/prism_relay","official").track,"srw/prism_relay");
++for(const s of battleSelectableTracks().filter(x=>x.pack==="srw")){
++  assert.ok(existsSync(new URL("assets/audio/"+s.track+".mp3",import.meta.url)),"missing "+s.track);
++}
++console.log("Dual BGM library (Official + SRW-C, 16 battle tracks) passed.");
 diff --git a/web/ai.js b/web/ai.js
 index 85950cc..77d29b0 100644
 --- a/web/ai.js
@@ -569,6 +582,153 @@ index e1f46fa..614571b 100644
      frostwing:["切冰","横断","落月"],
      frostblade:["切冰","横断","落月"],
      skate:["切冰","换足横切","冰弧落剑"],
+diff --git a/web/audio.js b/web/audio.js
+index 44c6929..561ddd7 100644
+--- a/web/audio.js
++++ b/web/audio.js
+@@ -3,7 +3,7 @@ import {touchdownWeight} from "./weight-transfer.js";
+ import {actorRig, beamFoley, fighterSoundEdition, genericFoley, movementKit, playImpactFoley, shotFoley, swingFoley} from "./battle-foley.js";
+ import {bladeBeat,contactStroke} from "./impact-timing.js";
+ import {isFireCutImpact} from "./rin.js";
+-import {stageEntry} from "./stage-packages.js";
++import {stageEntry, stageTrack} from "./stage-packages.js";
+ import {fighterEntry} from "./fighter-packages.js";
+ import { earMix, moonEffect, sortieExchange, exchangeForLine, fighterLineCandidates, candidatesForLine, availableLines, linePriority, shotTake } from "./fighter-audio.js";
+ import { battleSong, songInfo } from "./battle-music.js";
+@@ -28,6 +28,7 @@ async function requestAsset(name) {
+ }
+ 
+ const optionalTracks = new Set(["select", "victory", "defeat"]);
++const isOptionalTrack = key => optionalTracks.has(key) || key?.startsWith("official/") || key?.startsWith("srw/");
+ const hudCues = {
+   lockSwitch:"lock_switch", chargeReady:"charge_ready", overheat:"overheat", overheatFall:"overheat", boostRecover:"boost_recover",
+   ammoEmpty:"ammo_empty", ammoReload:"ammo_reload", cancelSnap:"cancel_snap", awakenReady:"awaken_ready",
+@@ -325,7 +326,7 @@ export class AudioBus {
+   setBattleMusic(stage, opts = {}) {
+     this.stage = stage;
+     const preferred = this.settings.battleBgm;
+-    const {track, entry} = battleSong(stage, this.missingTracks.has(preferred) ? "auto" : preferred);
++    const {track, entry} = battleSong(stage, this.missingTracks.has(preferred) ? "auto" : preferred, this.settings.bgmPack);
+     if (opts.restart || this.battleTrack !== track) {
+       this.battleTrack = track;
+       this.climax = false;
+@@ -399,18 +400,18 @@ export class AudioBus {
+         buffer = await decoding;
+       } catch (error) {
+         if (this.tracks.get(key) === decoding) this.tracks.delete(key);
+-        if (optionalTracks.has(key)) this.missingTracks.add(key);
++        if (isOptionalTrack(key)) this.missingTracks.add(key);
+         else console.warn("Stage music", key, error);
+       }
+     }
+     if (revision !== this.musicRevision || this.track !== key || this.hidden || this.paused) return;
+     if (!buffer) {
+-      if (optionalTracks.has(key)) {
++      if (isOptionalTrack(key)) {
+         if (key === "victory" || key === "defeat") this.tacticalCue("result_fanfare", {volume:.52});
+         if (key === this.battleTrack && this.stage) {
+-          const {track, entry} = battleSong(this.stage);
+-          this.track = this.battleTrack = track;
+-          this.offset = entry;
++          const fallback = stageTrack(this.stage) ?? "menu";
++          this.track = this.battleTrack = fallback;
++          this.offset = 0;
+         } else {
+           this.track = "menu";
+           this.offset = 0;
+diff --git a/web/battle-music.js b/web/battle-music.js
+index 86c3d65..61c4017 100644
+--- a/web/battle-music.js
++++ b/web/battle-music.js
+@@ -2,17 +2,62 @@ import {stageTrack,stageEntry} from "./stage-packages.js";
+ import { vocalTracks } from "./vocal-tracks.js";
+ import { loopStarts } from "./music-loops.js";
+ 
++export const DEFAULT_BGM_PACK = "official";
++export const bgmPackOptions = [
++  { id: "official", label: "官方 BGM" },
++  { id: "srw", label: "SRW-C 曲库" },
++];
++const srwVocalTracks = {
++  "tidal_lock": {
++    "track": "srw/tidal_lock",
++    "title": "ACE ATTACKER 〜蒼穹のVer.W〜"
++  },
++  "cloud_harvest": {
++    "track": "srw/cloud_harvest",
++    "title": "我ニ敵ナシ 〜龍虎王の雄叫び〜"
++  },
++  "verdant_vault": {
++    "track": "srw/verdant_vault",
++    "title": "Trombe! 〜黒き疾風〜"
++  },
++  "dune_array": {
++    "track": "srw/dune_array",
++    "title": "DARK PRISON 〜深淵のグランゾン〜"
++  },
++  "polar_dock": {
++    "track": "srw/polar_dock",
++    "title": "悪を断つ剣 〜斬艦刀一閃〜"
++  },
++  "prism_relay": {
++    "track": "srw/prism_relay",
++    "title": "GONG 〜銀河の果てへ〜"
++  },
++  "solar_kiln": {
++    "track": "srw/solar_kiln",
++    "title": "LIMIT OVER 〜限界を超えろ〜"
++  },
++  "lunar_velodrome": {
++    "track": "srw/lunar_velodrome",
++    "title": "熱風！疾風！サイバスター"
++  }
++};
++
+ function systemSong(track, title, scene, cover) {
+   return {track, title, scene, cover, loop:loopStarts[track],
+-    category:"system", battleSelectable:false};
++    category:"system", pack:"system", battleSelectable:false};
++}
++function battleEntries(entries, pack) {
++  return Object.entries(entries).map(([stage, song]) => ({
++    ...song, stage, loop:0, category:"battle", pack, battleSelectable:true,
++    cover:`assets/arena-previews/${stage}.webp`,
++  }));
+ }
+ 
+ const catalog = [
+   systemSong("menu", "星航待命", "主菜单", "assets/skin/duel.webp"),
+   systemSong("select", "整备航线", "角色与战场选择", "assets/skin/nebula.webp"),
+-  ...Object.entries(vocalTracks).map(([stage, song]) => ({
+-    ...song, stage, loop:0, category:"battle", battleSelectable:true, cover:`assets/arena-previews/${stage}.webp`,
+-  })),
++  ...battleEntries(vocalTracks, "official"),
++  ...battleEntries(srwVocalTracks, "srw"),
+   systemSong("victory", "凯旋着陆", "胜利结算", "assets/skin/selene-home.webp"),
+   systemSong("defeat", "余光未熄", "败北结算", "assets/skin/chloe-home.webp"),
+ ];
+@@ -26,9 +71,18 @@ export function songInfo(track) {
+   }
+   return metadata.get(track);
+ }
+-
+-export function battleSong(stage, preferredTrack = "auto") {
++export function normalizeBgmPack(pack) {
++  return pack === "official" || pack === "srw" ? pack : DEFAULT_BGM_PACK;
++}
++export function battleSong(stage, preferredTrack = "auto", pack = DEFAULT_BGM_PACK) {
+   const preferred = songInfo(preferredTrack);
+-  const track = preferred?.battleSelectable ? preferred.track : stageTrack(stage);
++  if (preferred?.battleSelectable) return {track: preferred.track, entry: 0};
++  const chosenPack = normalizeBgmPack(pack);
++  const stageDef = stageEntry(stage);
++  if (stageDef?.assets.music && !Object.hasOwn(vocalTracks, stage))
++    return {track: "stages/" + stage, entry: 0};
++  const theme = stageDef?.theme ?? stage;
++  const bank = chosenPack === "srw" ? srwVocalTracks : vocalTracks;
++  const track = bank[theme]?.track ?? stageTrack(stage);
+   return {track, entry:0};
+ }
 diff --git a/web/choreography.js b/web/choreography.js
 index cfc797e..5be7533 100644
 --- a/web/choreography.js
@@ -3760,10 +3920,39 @@ index 95f1296..c0316e7 100644
      const { group, hand, fore, links } = gear;
      if (gear.lightEdge) gear.ribbon.high=gear.lightEdge.high;
      const transition = a.poseTransition;
+diff --git a/web/input.js b/web/input.js
+index e114c20..e1fd50c 100644
+--- a/web/input.js
++++ b/web/input.js
+@@ -804,6 +804,7 @@ const base = () => ({
+   touchOrder: Object.keys(touchNames),
+   touchPositions: {},
+   battleBgm: "auto",
++  bgmPack: "official",
+   quality: "auto",
+   qualityVersion: 2,
+   difficulty: 1,
+@@ -849,6 +850,7 @@ export function preferences() {
+     s.keyboardGuideSeen = raw.keyboardGuideSeen===true;
+     if (typeof raw.actionCamera === "boolean") s.actionCamera = raw.actionCamera;
+     if (typeof raw.battleBgm === "string") s.battleBgm = raw.battleBgm;
++    if (["official", "srw"].includes(raw.bgmPack)) s.bgmPack = raw.bgmPack;
+     for (let i = 0; i < defaults.length; i++)
+       for (const k of Object.keys(defaults[i]))
+         if (typeof raw.binds?.[i]?.[k] === "string")
 diff --git a/web/main.js b/web/main.js
-index 8f4b087..8ab610a 100644
+index 8f4b087..0813df9 100644
 --- a/web/main.js
 +++ b/web/main.js
+@@ -489,7 +489,7 @@ function fighterGallery() {
+     }});
+ }
+ function bgmOptions() {
+-  return {battleBgm:cfg.battleBgm, onBattleBgmChange(track) { cfg.battleBgm = track; save(cfg); }};
++  return {battleBgm:cfg.battleBgm, bgmPack:cfg.bgmPack, onBattleBgmChange(track) { cfg.battleBgm = track; save(cfg); }, onBgmPackChange(pack) { cfg.bgmPack = pack; save(cfg); }};
+ }
+ function musicLibrary() {
+   title("music", t("SOUNDTRACK"), t("BGM 库"), home);
 @@ -639,6 +639,11 @@ function soloModes() {
      btn(t("单人 1v1"), () => chooseFormat("solo", 2), t("你与一名 CPU 对手交战")),
      btn(t("单人 2v2"), () => chooseFormat("solo", 4), t("你和一名 CPU 队友迎战两名 CPU 对手")),
@@ -3801,6 +3990,15 @@ index 8f4b087..8ab610a 100644
    $("page").append(details);
    list(
      levels.map((v, i) => {
+@@ -1426,7 +1442,7 @@ function maps() {
+     row.querySelector(".col").append(terrain);
+     row.addEventListener("focus", () => {
+       previewStage(preview, t(arena.name),
+-        t("{0}　/　{1} × {1} m　/　♫ {2}", arena.callSign, arena.radius * 2, t(songInfo(battleSong(s, cfg.battleBgm).track).title)), t(arena.brief));
++        t("{0}　/　{1} × {1} m　/　♫ {2}", arena.callSign, arena.radius * 2, t(songInfo(battleSong(s, cfg.battleBgm, cfg.bgmPack).track).title)), t(arena.brief));
+     });
+     return row;
+   });
 @@ -2022,7 +2038,7 @@ async function launch() {
      },net || solo ? 1 : 2,lineups);
      if (seq !== token) return;
@@ -3822,6 +4020,100 @@ index c2a46ee..020af85 100644
    doubao:["jab","backhand","hammer"],
    gi_lumine:["slash","reverse","thrust"],
    ak_amiya:["jab","punch","hammer"],
+diff --git a/web/music-library.js b/web/music-library.js
+index c941b7d..2de735b 100644
+--- a/web/music-library.js
++++ b/web/music-library.js
+@@ -1,22 +1,42 @@
+ import { t } from "./i18n.js";
+ import { assetUrl } from "./assets.js";
+ 
+-import { battleSelectableTracks, musicCatalog, songInfo } from "./battle-music.js";
++import { battleSelectableTracks, bgmPackOptions, musicCatalog, normalizeBgmPack, songInfo } from "./battle-music.js";
++
++export function battleBgmSelector({battleBgm, bgmPack, onBattleBgmChange, onBgmPackChange}) {
++  const frag = document.createDocumentFragment();
++  const packLabel = document.createElement("label");
++  packLabel.className = "setting battle-bgm";
++  packLabel.innerHTML = `<span>${t("BGM 曲库")}</span><select id="bgmPack"></select>`;
++  const packSelect = packLabel.querySelector("select");
++  for (const {id, label} of bgmPackOptions) packSelect.add(new Option(t(label), id));
++  packSelect.value = normalizeBgmPack(bgmPack);
++  packSelect.onchange = () => onBgmPackChange?.(packSelect.value);
++  frag.append(packLabel);
+ 
+-export function battleBgmSelector({battleBgm, onBattleBgmChange}) {
+   const label = document.createElement("label");
+   label.className = "setting battle-bgm";
+   label.innerHTML = `<span>${t("对战 BGM 偏好")}</span><select id="battleBgm"></select>`;
+   const select = label.querySelector("select");
+   select.add(new Option(t("跟随战场"), "auto"));
+-  for (const {track, title} of battleSelectableTracks()) select.add(new Option(t(title), track));
++  const tracks = battleSelectableTracks();
++  for (const {id, label: groupLabel} of bgmPackOptions) {
++    const group = document.createElement("optgroup");
++    group.label = t(groupLabel);
++    for (const {track, title} of tracks.filter(s => s.pack === id)) group.append(new Option(t(title), track));
++    if (group.children.length) select.append(group);
++  }
+   select.value = songInfo(battleBgm)?.battleSelectable ? battleBgm : "auto";
+   select.onchange = () => onBattleBgmChange(select.value);
+-  return label;
++  frag.append(label);
++  return frag;
+ }
+ 
+ export function showMusicLibrary(page, stages, audio, opts = {
+-  battleBgm:audio.settings.battleBgm, onBattleBgmChange:track => { audio.settings.battleBgm = track; },
++  battleBgm:audio.settings.battleBgm,
++  bgmPack:audio.settings.bgmPack,
++  onBattleBgmChange:track => { audio.settings.battleBgm = track; },
++  onBgmPackChange:pack => { audio.settings.bgmPack = pack; },
+ }) {
+   const tracks = musicCatalog();
+   const library = document.createElement("div");
+@@ -43,7 +63,13 @@ export function showMusicLibrary(page, stages, audio, opts = {
+   const list = library.querySelector(".music-tracks");
+   let request = 0, state, selected;
+ 
+-  function scene(id) { const song = songInfo(id); return t(stages[song.stage]?.name ?? song.scene); }
++  function scene(id) {
++    const song = songInfo(id);
++    const base = t(stages[song.stage]?.name ?? song.scene);
++    if (song.pack === "official") return `${t("官方")} · ${base}`;
++    if (song.pack === "srw") return `SRW-C · ${base}`;
++    return base;
++  }
+   function name(id) { return t(songInfo(id).title); }
+ 
+   function setState(next) {
+@@ -92,17 +118,22 @@ export function showMusicLibrary(page, stages, audio, opts = {
+     row.onclick = () => audition(id);
+     list.append(row);
+   }
+-  for (const [category, label] of [["all", t("全部 BGM")], ["battle", t("对战演唱曲")], ["system", t("系统音乐")]]) {
++  for (const [filterKey, label, match] of [
++    ["all", t("全部 BGM"), () => true],
++    ["official", t("官方 BGM"), song => song.pack === "official"],
++    ["srw", t("SRW-C 曲库"), song => song.pack === "srw"],
++    ["system", t("系统音乐"), song => song.category === "system"],
++  ]) {
+     const button = document.createElement("button");
+     button.textContent = label;
+     const count = document.createElement("small");
+-    count.textContent = tracks.filter(song => category === "all" || song.category === category).length;
++    count.textContent = tracks.filter(match).length;
+     button.append(count);
+-    button.setAttribute("aria-pressed", String(category === "all"));
++    button.setAttribute("aria-pressed", String(filterKey === "all"));
+     button.onclick = () => {
+       for (const filter of filters.children) filter.setAttribute("aria-pressed", String(filter === button));
+       for (const row of list.children)
+-        row.hidden = category !== "all" && songInfo(row.dataset.track).category !== category;
++        row.hidden = !match(songInfo(row.dataset.track));
+       audio.interfaceCue("ui_select");
+     };
+     filters.append(button);
 diff --git a/web/relay.js b/web/relay.js
 index 09d74bc..5187a71 100644
 --- a/web/relay.js

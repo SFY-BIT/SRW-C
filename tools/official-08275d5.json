@@ -13,6 +13,10 @@
   "web/main.js": "0dab91e1cb35b2bd11934e8e9037a03e19f7e3615184076607689f5d583b2aab",
   "assets/packages/catalog.json": "7774d69fa7abdc221ef45b52e248127c3f3c0901656a0d00aa63cfed3c962375",
   "web/ai.js": "414cd69771dff9280bb961510c4ffce1d71ee2e1cea1b91a334d79c87fd9942a",
+  "web/audio.js": "3d177e1fe9868d46efc5a58ba35e8bd4507d31c367e4f3f079699827589b272d",
+  "web/battle-music.js": "16ac245ebe01c06fad005d55069df60c5f04938ede359649560b3dfc73b6ee61",
+  "web/input.js": "74737f48e77655f7b7a99d9d71889c0089501033262eac2653f4841c691fb6a3",
+  "web/music-library.js": "d2276145656a4066011e64eba36374e460358fca4c9cf63f27486fdde03abb54",
   "web/survival/items.js": "8605c967cc9314eeed9ffd4331a5d66e6c9f73dc9c6b42e96a7c3d41970e00c8",
   "scripts/official-source.mjs": "cba7c2060f94eb1e51bbe62a45e6a9e99662e3e29929f057fd926056e36bf178"
 }

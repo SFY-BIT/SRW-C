@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import {loadGame} from "../scripts/test-game.mjs";
 import {Match} from "../web/combat.js";
 import {Cpu} from "../web/ai.js";
 import {skillRows} from "../web/armament-hud.js";
+import {battleSelectableTracks,battleSong,musicCatalog} from "../web/battle-music.js";
 
 const data=loadGame();
 const stage={radius:120,P1Spawn:[0,0,0],EnemySpawn:[0,0,-10]};
@@ -64,6 +66,18 @@ test("Official 08275d5 numeric alignment for 3 SRW-C units and combat rules",()=
   const [a,b]=far.f, before=b.hp;
   for(let i=0;i<150;i++) far.tick([i===0?{press:["main_shot"]}:{},{}]);
   assert.equal(before-b.hp,56);
+});
+test("dual BGM library supports both official and SRW-C tracks with assets on disk",()=>{
+  assert.equal(musicCatalog().length,20);
+  const selectable=battleSelectableTracks();
+  assert.equal(selectable.filter(s=>s.pack==="official").length,8);
+  assert.equal(selectable.filter(s=>s.pack==="srw").length,8);
+  assert.equal(battleSong("tidal_lock","auto","srw").track,"tidal_lock_vocal");
+  assert.equal(battleSong("tidal_lock","auto","official").track,"official/tidal_lock");
+  assert.equal(battleSong("tidal_lock","official/prism_relay","srw").track,"official/prism_relay");
+  for(const s of selectable.filter(x=>x.pack==="official")){
+    assert.ok(fs.existsSync(new URL("../assets/audio/"+s.track+".mp3",import.meta.url)),s.track);
+  }
 });
 test("official formations, elemental projectiles and ice glide",()=>{
   for(const [key,n] of [["sub_shot",4],["special_shot",6],["special_melee",3]]){

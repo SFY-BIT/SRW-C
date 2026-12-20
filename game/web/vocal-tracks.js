@@ -8,3 +8,14 @@ export const vocalTracks = {
   solar_kiln: { track: "solar_kiln", title: "LIMIT OVER 〜限界を超えろ〜" },
   lunar_velodrome: { track: "lunar_velodrome", title: "熱風！疾風！サイバスター" },
 };
+
+export const officialVocalTracks = {
+  tidal_lock: { track: "official/tidal_lock", title: "白い帆の向こうへ" },
+  cloud_harvest: { track: "official/cloud_harvest", title: "蒼天のレゾナンス" },
+  verdant_vault: { track: "official/verdant_vault", title: "走れ、春の向こうへ" },
+  dune_array: { track: "official/dune_array", title: "赤砂の彼方へ" },
+  polar_dock: { track: "official/polar_dock", title: "極夜の朝" },
+  prism_relay: { track: "official/prism_relay", title: "星稜の合図" },
+  solar_kiln: { track: "official/solar_kiln", title: "ふたりの空へ" },
+  lunar_velodrome: { track: "official/lunar_velodrome", title: "月の向こうへ" },
+};

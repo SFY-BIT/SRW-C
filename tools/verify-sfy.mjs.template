@@ -112,3 +112,16 @@ assert.deepEqual(padTrial(["left",null,"right"]).steps,[]);
 assert.deepEqual(padTrial(["left",...Array(12).fill(null),"left"]).steps,[[13,0]]);
 assert.deepEqual(padTrial(["left",...Array(13).fill(null),"left"]).steps,[]);
 console.log("D-pad and analog Step, both seats, burst and 12-frame boundary passed.");
+
+import {existsSync} from "node:fs";
+import {battleSelectableTracks,battleSong,musicCatalog} from "./web/battle-music.js";
+assert.equal(musicCatalog().length,20);
+assert.equal(battleSelectableTracks().filter(s=>s.pack==="official").length,8);
+assert.equal(battleSelectableTracks().filter(s=>s.pack==="srw").length,8);
+assert.equal(battleSong("tidal_lock","auto","official").track,"tidal_lock_vocal");
+assert.equal(battleSong("tidal_lock","auto","srw").track,"srw/tidal_lock");
+assert.equal(battleSong("tidal_lock","srw/prism_relay","official").track,"srw/prism_relay");
+for(const s of battleSelectableTracks().filter(x=>x.pack==="srw")){
+  assert.ok(existsSync(new URL("assets/audio/"+s.track+".mp3",import.meta.url)),"missing "+s.track);
+}
+console.log("Dual BGM library (Official + SRW-C, 16 battle tracks) passed.");
