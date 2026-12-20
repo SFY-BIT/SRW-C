@@ -730,7 +730,7 @@ index 86c3d65..61c4017 100644
    return {track, entry:0};
  }
 diff --git a/web/choreography.js b/web/choreography.js
-index cfc797e..5be7533 100644
+index cfc797e..c089e32 100644
 --- a/web/choreography.js
 +++ b/web/choreography.js
 @@ -118,6 +118,9 @@ const dirs = {
@@ -753,6 +753,45 @@ index cfc797e..5be7533 100644
    doubao:{width:.105,lead:.12,pitch:.032,waist:.135,bank:.94,carry:.31,free:.24,glideKnee:.19,glideHeel:.14},
    gi_lumine:{width:.12,lead:.14,pitch:.065,waist:.14,bank:.96,carry:.35,free:.24,glideKnee:0.20,glideHeel:0.18},
    ak_amiya:{width:.055,lead:.058,pitch:-.035,waist:.065,bank:.80,carry:.32,free:.24,glideKnee:-0.11,glideHeel:0.14},
+@@ -1629,6 +1635,16 @@ function solvePose(cur, a, beams, cinematic, lock, attention, bearing) {
+   const arc = swing ? Math.sin(Math.PI * k) : 0;
+   const waistYaw=rig.waist ? stroke?.waistYaw ?? 0 : 0;
+   const twist = (stroke?.chestYaw ?? 0)-waistYaw;
++  const zeusSuper = m?.variant === "zeusRushVolley";
++  if (zeusSuper && stroke) {
++    stroke.hipYaw *= 1 - w;
++    stroke.chestYaw *= 1 - w;
++    stroke.bank *= 1 - w;
++    stroke.airBank *= 1 - w;
++    stroke.airTurn *= 1 - w;
++    stroke.airKnee *= 1 - w;
++    stroke.airTrail = Math.max(stroke.airTrail, 0.95 * w);
++  }
+   const lean =
+     getUp * (.16 - .14*a.hitFore) +
+     ready * -.050 +
+@@ -1645,7 +1661,7 @@ function solvePose(cur, a, beams, cinematic, lock, attention, bearing) {
+         0.12 * landing);
+   root.rotation.y = yaw;
+   body.rotation.set(
+-    lean,
++    zeusSuper ? lean + (1.36 - lean) * w : lean,
+     running * stride * .035 +
+       hitYaw + (stroke?.spinYaw ?? 0) + (stroke?.airTurn ?? 0) +
+       fly * 0.14 * across + across*(.17*slip-.09*catchFoot),
+@@ -1980,6 +1996,12 @@ function solvePose(cur, a, beams, cinematic, lock, attention, bearing) {
+         goal.x -= across * airSpeed * .16;
+       }
+       vec.lerp(goal, fly);
++      if (zeusSuper) {
++        goal.set(side * (part ? 0.04 : 0.09), part ? 0.06 : 0.04, 1)
++          .normalize()
++          .applyQuaternion(parentQ.copy(orientation).invert().multiply(root.quaternion));
++        vec.lerp(goal, w);
++      }
+       if(bearing?.hands){
+         const target=arms[bearing.hands[i]][part];
+         vec.lerp(goal.set(side*target[0],target[1],target[2]),bearing.amount);
 diff --git a/web/combat.js b/web/combat.js
 index d1ab72d..cee6fde 100644
 --- a/web/combat.js

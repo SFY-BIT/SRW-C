@@ -40,7 +40,7 @@ git switch --detach 08275d52e64ee371283e2ac5d697920106a09c8f
 git lfs pull
 ```
 
-将[覆盖包](upstream/SRW-C-08275d5.zip)解压至这个干净目录，保留官方其余文件。官方源码 ZIP 中可能只有 LFS 指针，缺少实际模型会导致载入失败。请先提交或另存已有改动。覆盖包 SHA-256 为 `311d92697e4c75ba1d09741ff469fd2d9ed7992218d5676ce62ce20657af7aee`。
+将[覆盖包](upstream/SRW-C-08275d5.zip)解压至这个干净目录，保留官方其余文件。官方源码 ZIP 中可能只有 LFS 指针，缺少实际模型会导致载入失败。请先提交或另存已有改动。覆盖包 SHA-256 为 `252c7a8c1e194aeaf19223d6d54bbb8cee3f0508f8c39cb1e672c84bc740e586`。
 
 ```sh
 npm ci

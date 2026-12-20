@@ -4,6 +4,7 @@
 
 | 日期 | 版本或类型 | 变更摘要 |
 | --- | --- | --- |
+| 2026-12-21 | Fixed | 修正天霆号阿宙斯特格「雷光突击」为双手前伸水平俯飞的超人飞行姿势 |
 | 2026-12-20 | Added | 新增双 BGM 曲库切换：SRW-C 本体与 V2 融合版均可选官方 BGM 或 SRW-C 曲库 |
 | 2026-12-20 | Changed | 对齐官方 08275d5 数值标准：同步战斗公式、16 台官方旧机参数、校准三机并补全觉醒技 |
 | 2026-12-20 | Fixed | 修复 V2 觉醒槽显示、接力复活误报 costOver 与 CS 蓄力时长覆盖问题 |
@@ -43,6 +44,7 @@
 
 ### Fixed
 
+- **阿宙斯特格改为超人飞行姿势**　修正 `aa_zeus` `actions.json` 与 `choreography.js` / `skill-choreography.js` 中 `zeusRushVolley` 的躯干偏转与不对称手势：飞行期间双手朝机头前方平行伸直、躯干水平前倾约 80°、双肩保持平稳、双腿后收，并同步至 V2 合并脚本 `tools/merge-official.mjs`。
 - **V2 觉醒槽、蓄力时长与接力复活事件修正**　在 `awakening.js` 与 `combat.js` 接入官方 `activateBurstResources` / `burstGaugeFraction` 保持 V2 觉醒槽 HUD 正常读数；移除 `install-srw-core.mjs` 的 `chargePerTick=1` 覆写使各机 1.5s/2.0s CS 蓄力时长生效；非接力模式才触发 `costOver` 事件，官方 `relay.test.mjs` 8/8 全部通过。
 - **丁吉尔苏对战准星恢复正常更新**　受击、倒地、过热和落地硬直期间，准星继续跟随目标。被击坠后准星收起，复活后恢复显示。
 - **锁定准星跟随目标躯干**　目标转身、倾身或倒地时，准星跟随画面中的躯干。诺艾尔放出分身后，准星继续跟随本体。

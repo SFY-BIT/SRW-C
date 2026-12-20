@@ -46,10 +46,29 @@ const metadata=Object.fromEntries(ids.map(id=>[id,{
 edit("fighter-metadata",(_,after)=>after("export const fighterMetadata = {","\n"+ids.map(id=>"  "+id+":{..."+JSON.stringify(metadata[id])+",palette:"+rows("fighter-colors",id)[0].trim().slice(id.length+1).replace(/,$/,"")+"},").join("\n")));
 edit("armament-hud",(_,after)=>["moveNames","combo"].forEach((key,i)=>after("const "+key+" = {","\n"+ids.map(id=>rows("armament-hud",id)[i]).join("\n"))));
 edit("relay",patch=>patch('"intervalCooldown","ultimateUsed"','"dingirsuEnhanceCooldown","dingirsuEnhanceCooldownMax","dingirsuEnhanceTicks","dingirsuGroundTech","dingirsuSpearCastHeight","dingirsuSpearWasAir","intervalCooldown","ultimateUsed"'));
-edit("choreography",(_,after)=>{
+edit("choreography",(patch,after)=>{
  const rows=ids.map(id=>web("choreography").split("\n").find(line=>line.trim().startsWith(id+":")&&line.includes("width:")));
  after("const carriage = {","\n"+rows.map(line=>line.replace("{","{glideKnee:-.15,glideHeel:.12,")).join("\n"));
  after("const standing = {","\n"+ids.map(id=>'  '+id+': ["low brace","freeArm loose"],').join("\n"));
+ patch("  const lean =",`  const zeusSuper = m?.variant === "zeusRushVolley";
+  if (zeusSuper && stroke) {
+    stroke.hipYaw *= 1 - w;
+    stroke.chestYaw *= 1 - w;
+    stroke.bank *= 1 - w;
+    stroke.airBank *= 1 - w;
+    stroke.airTurn *= 1 - w;
+    stroke.airKnee *= 1 - w;
+    stroke.airTrail = Math.max(stroke.airTrail, 0.95 * w);
+  }
+  const lean =`);
+ patch("  body.rotation.set(\n    lean,\n",`  body.rotation.set(\n    zeusSuper ? lean + (1.36 - lean) * w : lean,\n`);
+ patch("      vec.lerp(goal, fly);",`      vec.lerp(goal, fly);
+      if (zeusSuper) {
+        goal.set(side * (part ? 0.04 : 0.09), part ? 0.06 : 0.04, 1)
+          .normalize()
+          .applyQuaternion(parentQ.copy(orientation).invert().multiply(root.quaternion));
+        vec.lerp(goal, w);
+      }`);
 });
 edit("skill-choreography",(_,after)=>{
  const book=web("skill-choreography").split("export const skillBook = {")[1];
