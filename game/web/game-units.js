@@ -14,3 +14,4 @@ import "./sylvie.js";
 import "./eleanor.js";
 import "./volta-sword.js";
 import "./dingirsu.js";
+import "./official-1220/register.js";

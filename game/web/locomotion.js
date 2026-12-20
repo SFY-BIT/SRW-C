@@ -148,7 +148,7 @@ export function resetMovement(a) {
   a.queue.delete("step");
   a.queue.delete("shield");
 }
-function spend(w, a, n, jumpInput=false) {
+export function spend(w, a, n, jumpInput=false) {
   const wasHot = a.hot;
   if (jumpInput && a.chordPrefix?.mask===4) a.chordPrefix.jumpSpent+=Math.min(a.boost,n);
   a.boost = Math.max(0, a.boost - n);

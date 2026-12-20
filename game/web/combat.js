@@ -134,6 +134,16 @@ export function prepare(data) {
     const def = data.roster[id] = {...baseSource, moves:{...baseSource.moves}, mecha:{...baseSource.mecha}};
     if (callsigns[id]) def.display_name = callsigns[id];
     unitHooks(def.character_id).prepareDefinition?.(def);
+    // A built-in adapter can supply fully resolved moves and a staged ultimate.
+    // Do not reapply per-rig balance tables or replace its finisher.
+    if (unitHooks(def.character_id).preparedKit) {
+      for (const kit of [def.moves, def.glideKit].filter(Boolean)) {
+        prepareCancelDerive(kit);
+        preparePrimaryShotCadence(kit);
+      }
+      preparedDefinitions.add(def);
+      continue;
+    }
     for (const kit of [def.moves, def.mecha]) {
       const rig = def.has_mecha_form
         ? (kit === def.mecha ? "mecha_s_mecha" : "mecha_s_human") : def.character_id;
@@ -310,7 +320,10 @@ export class Fighter {
     this.ammo = ammoKit(this);
     unitHooks(def).resetUnit?.(this, false);
   }
-  get kit() { return this.phantomTicks>0 && this.def.phantomKit ? this.def.phantomKit : this.baseKit; }
+  get kit() {
+    if (this.glideTicks>0 && this.def.glideKit) return this.def.glideKit;
+    return this.phantomTicks>0 && this.def.phantomKit ? this.def.phantomKit : this.baseKit;
+  }
   get cost() { return this.reserve.cost; }
   set cost(value) { this.reserve.cost = value; }
   takeDamage(attacker, amount) {
@@ -1572,6 +1585,7 @@ export class Match {
     const canAct = !wasHurt && !a.hot && mayAttack(a);
     trackLevelFlight(a);
     const spent = advanceMovement(this, a, held);
+    unitHooks(a.def.character_id).afterMovement?.(this,a,held);
     if (canAct && (!a.land || a.bufferedBranch)) {
       const cancelWindow = a.move && a.frame >= a.move.cancel_window_start && a.frame < a.move.cancel_window_end;
       const cancelRoutes=a.weaponCancelRoutes();

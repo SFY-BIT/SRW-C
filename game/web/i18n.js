@@ -31,6 +31,9 @@ export function t(key, ...args) {
 
 // Competition callsigns from prepare(), with local names and Japanese voice-script spellings.
 export const fighterNames = {
+  doubao:["豆包","Doubao","ドウバオ","더우바오"],
+  gi_lumine:["荧","Lumine","蛍","루미네"],
+  yukishiro_18:["雪代（大）","Yukishiro (18)","雪代（大）","유키시로 (18)"],
   ak_amiya:["阿米娅","Amiya","アーミヤ","아미야"],
   caster_a: ["塞雷妮", "Selene", "セレネ", "셀레네"],
   dual_k: ["沃尔塔", "Volta", "ヴォルタ", "볼타"],

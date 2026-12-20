@@ -81,6 +81,9 @@ let persistent=true, exPackages=[];
 try { exPackages=await installedPackages(); } catch { persistent=false; }
 
 const fighterProfiles = {
+  doubao:{title:"奶蛙指挥官",role:"多向夹击"},
+  gi_lumine:{title:"旅行者",role:"元素连射"},
+  yukishiro_18:{title:"冰翼剑士",role:"空滑突击"},
   ak_amiya: {title:"罗德岛术师", role:"中距离压制"},
   caster_a: {title:"冰晶术师", role:"远射支援"},
   dual_k: {title:"双刀剑士", role:"近战突击"},
@@ -497,6 +500,25 @@ function soloModes() {
   list([
     btn(t("单人 1v1"), () => chooseFormat("solo", 2), t("你与一名 CPU 对手交战")),
     btn(t("单人 2v2"), () => chooseFormat("solo", 4), t("你和一名 CPU 队友迎战两名 CPU 对手")),
+    btn(t("移植演示"), () => showcase(false), t("六机对练 · 比较专属武装与取消手感")),
+  ]);
+}
+function showcase(reverse) {
+  title("modes","SRW-C × AURORA",t("移植演示"),soloModes);
+  const pairs=[
+    ["franz_alpha","doubao","后撤四连射 → 主射派生","副射夹击 · 特射六机方阵"],
+    ["aa_zeus","gi_lumine","霸体突击 · 双腕雷照","三道雷影 · 冰矛减速"],
+    ["dingirsu","yukishiro_18","盾撞 → 枪突 · 后特射强化","白息 · 特射起跳后按方向空滑"]
+  ];
+  list([
+    ...pairs.map(([left,right,a,b])=>{
+      const pair=reverse?[right,left]:[left,right];
+      return btn(pair.map(id=>fighterName(id)).join("   vs   "),()=>{
+        tutorialStageId=null; tutorial=null; solo=true;
+        ids=pair; burstChoices=[]; difficulty();
+      },reverse?b:a);
+    }),
+    btn(t("交换操作方"),()=>showcase(!reverse),t("左侧为玩家，右侧为 CPU"))
   ]);
 }
 function localModes() {
@@ -932,7 +954,7 @@ function chordMoves() {
 function moveGuide(id, back, alternate = false, player = 0) {
   const d = data.roster[id],
     set = alternate ? { ...d.moves, ...d.mecha } : d.moves;
-  const rows = skillRows(d.behaviorId ?? id,alternate);
+  const rows = skillRows(d.glideKit ? id : d.behaviorId ?? id,alternate);
   function actionKey(k) {
     const action = k === "charge_shot" ? "main_shot" : k.startsWith("melee_") ? "melee" : k;
     const code = cfg.binds[player][action];

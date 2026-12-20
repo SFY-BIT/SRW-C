@@ -568,6 +568,10 @@ function deployFunnels(w,a,b,m) {
   const round=m.wingArray && {...m,...m.wingArray.round,damage:m.funnel_shot_damage};
   for (let i=0;i<m.funnel_count;i++) {
     const angle=i/m.funnel_count*Math.PI*2;
+    const launch=unitHooks(a.def).launchFunnel;
+    if (launch && launch(w,{type:"funnel",a,b,m,slot:i,pos:origin.clone(),origin:origin.clone(),
+        dir:a.face.clone(),age:0,fired:0,damageScale:a.shotDamageScale,locked,targetEpoch,protectedCast,
+        lastAim:lastAim.clone()})) continue;
     let port,driftDir;
     if (m.prismVolley) {
       const facing=lastAim.clone().sub(origin).setY(0).normalize();
@@ -1231,6 +1235,8 @@ function update(w, s) {
       s.locked &&= (!(m.prismVolley || m.wingArray) || a.opponent===b) && !s.protectedCast &&
         sameTrackEpoch(s.targetEpoch, b) && !b.dead && !yellowImmuneOnly(b) && !lockBroken(b) && a.lock;
       if (s.locked) s.lastAim.copy(b.pos).add(up);
+      const conduct=unitHooks(a.def).conductFunnel;
+      if (conduct) return conduct(s,w,t,bolt);
       if (m.wingArray) return advanceCrystalWing(w,s,t);
       const deploy = m.funnel_deploy_ticks ?? 15,
         elapsed = Math.max(0, t - deploy),

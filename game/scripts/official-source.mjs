@@ -14,7 +14,8 @@ export const rawOfficialData = {
 };
 // Client and room service must run the same simulation, including compiled-in mechanics.
 const engine = createHash("sha256");
-for (const name of (await readdir(new URL("web/",root))).filter(name=>name.endsWith(".js")).sort()) {
+const sources=await readdir(new URL("web/",root),{recursive:true});
+for (const name of sources.map(path=>path.replaceAll("\\","/")).filter(name=>name.endsWith(".js")).sort()) {
   engine.update(name).update(await readFile(new URL("web/"+name,root)));
 }
 engine.update(JSON.stringify(rawOfficialData.defaults));

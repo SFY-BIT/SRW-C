@@ -8,6 +8,9 @@ import { skillIconUrl, preloadSkillIcons } from "./ui-skin.js";
 
 export function skillRows(id, alternate = false) {
   const moveNames = {
+    doubao:["呵。","笑到起飞","禁止对视","奶蛙方阵","拍一拍","奶蛙，追他！"],
+    gi_lumine:["水纹剑","水纹剑·喷发激流","风涡剑","雷影剑","异邦剑术","聚冰成锋"],
+    yukishiro_18:["白息","冰柱贯穿","霜弦·牵回","燕返·空滑","切冰","弧月返刃"],
     ak_amiya:["术针","情绪迸发","战术咏唱·γ型","精神爆发","近身解围","奇美拉"],
     sylvie:["引航灯枪","裂潮刃波","破浪盾冲","掠海回旋","护航佩剑","满帆超载"],
     meridian:["银钉","双极裂线","坠星引","逆潮掌","量距拳","错拍共振"],
@@ -59,6 +62,9 @@ export function skillRows(id, alternate = false) {
     dingirsu: ["宵星震波", "奏鸣解放", "灵视射线", "冥府裂矛", "宵星连刺", "圣盾突进"],
   };
   const combo = {
+    doubao:["拍一拍","再拍一下","一键发送"],
+    gi_lumine:["横切","上挑","终斩"],
+    yukishiro_18:["切冰","横断","落月"],
     ak_amiya:["左掌格开","右掌术震"],
     sylvie:["起帆斩","返潮斩","焰轮击飞"],
     meridian:["点胸","挑肘","沉掌"],
@@ -222,7 +228,7 @@ export function makeArmamentHud(panel, actor, player) {
     if (kit !== a.kit) {
       kit = a.kit;
       preloadSkillIcons(a.def.character_id, !!a.form);
-      const titles = new Map(skillRows(a.def.behaviorId ?? a.def.character_id, !!a.form));
+      const titles = new Map(skillRows(a.def.glideKit ? a.def.character_id : a.def.behaviorId ?? a.def.character_id, !!a.form));
       lastCharge = -1;
       panel.replaceChildren();
       rows = ["main_shot","charge_shot","sub_shot","special_shot","melee","special_melee"].map(key => {

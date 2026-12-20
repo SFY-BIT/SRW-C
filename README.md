@@ -1,4 +1,30 @@
-# SRW-C
+# SRW-C · 22 机移植演示
+
+本分支保留 SRW-C 的输入、混合 BD、武装取消、受击、按席位选觉醒和机体扩展接口，接入 SwordElucidator《极光回路》2026.12.20.6 的豆包、荧、雪代（大）。原有 19 台与新增 3 台共用一套战斗模拟。
+
+[下载本分支源码](https://github.com/SFY-BIT/SRW-C/archive/refs/heads/integration/sfy-official-20261220.zip) · [给原项目维护者的移植说明](docs/SFY_INTEGRATION.md) · [查看与 main 的差异](https://github.com/SFY-BIT/SRW-C/compare/main...integration/sfy-official-20261220)
+
+使用 Node.js 24，在解压后的仓库根目录运行以下命令。
+
+```sh
+npm ci
+npm start
+```
+
+打开 [本地游戏](http://127.0.0.1:4186/)，进入 **单人对战 → 移植演示**。选择一组对战，或点「交换操作方」后再选。左侧为玩家，右侧为 CPU。下表可点击查看双向实战截图。
+
+| SRW-C 机体 | 本次接入机体 | 建议试验 |
+| --- | --- | --- |
+| [弗朗茨·阿尔法](docs/showcase/alpha.png) | [豆包](docs/showcase/doubao.png) | 后撤第四发接主射派生，对照奶蛙夹击与六机方阵 |
+| [天霆号阿宙斯](docs/showcase/zeus.png) | [荧](docs/showcase/lumine.png) | 霸体突击与双腕雷照，对照雷影三连和远程冰矛 |
+| [丁吉尔苏](docs/showcase/dingirsu.png) | [雪代（大）](docs/showcase/yukishiro.png) | 盾撞接枪突、地枪压起身，对照白息和特射空滑 |
+
+![雪代（大）对丁吉尔苏，星棱天文台实机画面](docs/showcase/yukishiro.png)
+
+**范围**　本分支展示共用战斗系统和角色接入。官方新版轮换、求生、新地图与全套角色演出尚未移入。下方下载区的旧便携版和三机 ZIP 对应原来的 19 机版本，体验 22 机请使用上面的分支源码。
+
+## 原版 SRW-C（19 机）资料
+
 
 SRW-C 是基于 SwordElucidator《极光回路》（Aurora Circuit）的非商业改版。阵容从 **16 台扩至 19 台**，原有机体全部保留。最容易在实战中感受到的变化是方向续推、射击与格斗取消、受击后的操作窗口、按席位选觉醒，以及 2v2 队友误伤。
 

@@ -1,4 +1,7 @@
 export const fighterPalettes = {
+  doubao:{circuit:"#60eaff",accent:"#cefa65",shadow:"#242342",glow:"#77e6bb"},
+  gi_lumine:{circuit:"#8cdaca",accent:"#f4d48c",shadow:"#263c48",glow:"#85cfc3"},
+  yukishiro_18:{circuit:"#b2deff",accent:"#a7dfff",shadow:"#151e3a",glow:"#495e9a"},
   ak_amiya:{circuit:"#61d8e7",circuitPaint:"#b6edf4",solidCircuit:.36,accent:"#85e9f4",shadow:"#16212e",glow:"#386c85"},
   sylvie:{circuit:"#2ef2a4",circuitPaint:"#9effd8",solidCircuit:.48,accent:"#ffe09a",shadow:"#122621",glow:"#22966d"},
   meridian:{circuit:"#9cc9ff",circuitPaint:"#d5e8ff",solidCircuit:.35,accent:"#ab91ff",shadow:"#191b38",glow:"#6952a2"},

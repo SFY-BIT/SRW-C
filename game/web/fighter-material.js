@@ -654,6 +654,8 @@ function dress(material, palette, frame, id, orientation) {
 }
 
 export function dressHuman(mesh, palette, anisotropy, id, owner) {
+  // Rigid equipment such as StarSword uses its authored GLB material.
+  if (!mesh.isSkinnedMesh) return;
   const frame = headFrame(id);
   if(!mesh.geometry.hasAttribute("headRegion") || !mesh.geometry.hasAttribute("hairShell"))
     addHeadRegion(mesh.geometry,mesh.skeleton.bones.map(b=>b.name),frame,id);

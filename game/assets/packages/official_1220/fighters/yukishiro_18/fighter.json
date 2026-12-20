@@ -1,0 +1,23 @@
+{
+  "id": "yukishiro_18",
+  "name": "雪代（大）",
+  "callsign": "Yukishiro 18",
+  "combat": "moves.json",
+  "assets": {
+    "standard": "models/play.glb",
+    "high": "models/atelier.glb",
+    "card": "art/card.webp",
+    "banner": "art/banner.webp",
+    "full": "art/full.webp",
+    "voice": "audio/voice.mp3",
+    "voiceIndex": "audio/voice.json"
+  },
+  "icons": {
+    "charge_shot": "art/icons/charge_shot.webp",
+    "main_shot": "art/icons/main_shot.webp",
+    "melee": "art/icons/melee.webp",
+    "special_melee": "art/icons/special_melee.webp",
+    "special_shot": "art/icons/special_shot.webp",
+    "sub_shot": "art/icons/sub_shot.webp"
+  }
+}

@@ -40,7 +40,8 @@ for(const id of Object.keys(data.roster)) test(id+" S accepts early primary taps
     if([0,6,12].includes(i))tick("KeyJ");
     else tick("-KeyJ");
   }
-  const count=id==="chloe" ? 2 : 3;
+  // White Breath shares a two-round magazine with the flight form.
+  const count=["chloe","yukishiro_18"].includes(id) ? 2 : 3;
   assert.deepEqual(releases,Array(count).fill("main_shot"));
   assert.equal(a.ammo.main_shot.n,a.kit.main_shot.ammo_max-count);
   if(id==="franz_alpha")assert.deepEqual(fires,[11,27,43]);

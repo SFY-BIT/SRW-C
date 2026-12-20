@@ -94,7 +94,7 @@ test("moving primary keeps traction without changing full-speed and planted weap
     const x=a.pos.x;
     tick("KeyJ");tick("-KeyJ");advance(22);
     const ratio=(a.pos.x-x)/(a.def.move_speed_ground*24/60);
-    if(id==="dingirsu")assert.equal(ratio,0);
+    if(["dingirsu","yukishiro_18"].includes(id))assert.equal(ratio,0,id);
     else if(["franz_alpha","aa_zeus"].includes(id))assert.ok(ratio>.99,id);
     else assert.ok(ratio>.78&&ratio<.9,id);
   }

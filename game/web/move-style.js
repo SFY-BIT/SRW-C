@@ -6,7 +6,7 @@ export function contactMove(m) {
   return (
     !!m &&
     m.variant !== "horizon" && m.variant !== "horizonVertical" &&
-    !m.chimeraCast && m.variant !== "meridianSync" &&
+    !m.chimeraCast && !m.elementProjectile && m.variant !== "meridianSync" &&
     m.variant !== "roseSnipe" &&
     m.variant !== "starCrown" &&
     m.variant !== "resonanceDome" &&

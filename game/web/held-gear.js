@@ -392,6 +392,18 @@ export function buildGear(root, model, id) {
     return group;
   };
   if (id === "meridian") return tools;
+  // The adult single-sword skin already contains its blade on the right hand.
+  if (id === "pyro_f" && model.getObjectByName("Y47_Garde")) return tools;
+  if (id === "gi_lumine") {
+    const blade=model.getObjectByName("StarSword");
+    if (blade) {
+      add("Right").add(blade);
+      blade.position.set(0,0,0);
+      blade.scale.setScalar(1.15);
+      tools[0].ribbon=buildRibbon(root,id,0);
+    }
+    return tools;
+  }
   if (id === "franz_alpha") {
     const gunblade = model.getObjectByName("Alpha_Gunblade");
     const bladePivot = model.getObjectByName("Alpha_Gunblade_BladePivot");

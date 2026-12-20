@@ -5,10 +5,12 @@ import {BufferAttribute, SRGBColorSpace, Vector3, Vector4} from "three";
 // three battle buffer views address only vertices present in that same GLB.
 export async function loadFighterLods(pending, optional = false) {
   const asset = await pending, jobs = [];
+  // Upstream single-sword assets ship separate complete play and portrait GLBs.
+  const singleSword=asset.parser?.json?.asset?.extras?.blade?.stride===true;
   asset.scene.traverse(mesh => {
     if (!mesh.isMesh) return;
     const g = mesh.geometry, {battleLodsV1} = g.userData;
-    if (optional && !battleLodsV1) return;
+    if ((optional || singleSword) && !battleLodsV1) return;
     if (battleLodsV1?.length !== 3) throw Error("Missing fighter battle geometry");
     const material = mesh.material, plate = material.userData?.portraitPlateV1;
     if (Number.isInteger(plate)) {
