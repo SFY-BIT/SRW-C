@@ -1,8 +1,8 @@
 import { registerUnitHooks } from "./unit-hooks.js";
 // The chronometer follows the actor's action clock, including hitstop.
-export const SYNC_TICKS = 240;
-// A neutral guard can absorb one hit every six seconds.
-export const INTERVAL_RECOVERY = 360;
+export const SYNC_TICKS = 360;
+// Aligned with Official 08275d5: neutral guard recovers in 2.5 seconds.
+export const INTERVAL_RECOVERY = 150;
 
 const blue = [.12,.65,1,1], red = [1,.09,.19,1], violet = [.74,.28,1,1];
 function action(id, frames, damage, down, properties) {

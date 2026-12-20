@@ -300,7 +300,7 @@ function bolt(w, a, b, m, yaw = 0, index = 0, funnel = null, origin = null, cast
     // Detached emitters have their own payload. Direct rounds keep their
     // firing cast's correction even after the pilot switches weapons or uses BD.
     damageScale: a.move?.move_id === m.move_id && !m.funnel_count &&
-      !funnel?.type && m.variant!=="spiritThrust" && m.variant !== "pickDuet" ? a.shotDamageScale : 1,
+      !funnel?.type && m.variant!=="spiritThrust" && m.variant !== "pickDuet" ? a.shotDamageScale : (funnel?.damageScale ?? 1),
     pos,
     dir,
     initialDir: dir.clone(),
@@ -583,7 +583,7 @@ function deployFunnels(w,a,b,m) {
       port=origin.clone().addScaledVector(offset,Math.max(0,(w.terrain.clip?.(origin,offset,length) ?? length)-.02));
     }
     w.weapons.push({
-      port, driftDir, wingAxis, round, type:"funnel", a,b,m, locked, targetEpoch, protectedCast, lastAim:lastAim.clone(),
+      port, driftDir, wingAxis, round, type:"funnel", a,b,m, damageScale:a.greenShot ? .8 : 1, locked, targetEpoch, protectedCast, lastAim:lastAim.clone(),
       pos:origin.clone(), origin, angle, slot:i, age:0, fired:0,
       dir:a.face.clone().applyAxisAngle(up,Math.sin(angle)*m.funnel_cone_half_angle_deg*rad),
     });
@@ -899,6 +899,7 @@ export function dispatch(w, a, b, m) {
         radius: m.beam_radii_m?.[i % m.beam_radii_m.length] ?? m.beam_radius_m,
         dye: m.beam_colors?.[i % m.beam_colors.length] ?? null,
         cross: m.beam_cross_section?.[i % m.beam_cross_section.length] ?? null,
+        hitsByVictim: m.beam_max_hits ? new Map() : null,
         nextHit: new Map(),
       });
     }
@@ -1077,7 +1078,13 @@ function hitBeam(w,s,t,reach,sweepStep) {
     const hitMove=s.volley ? m : {...m,damage:m.beam_damage_per_tick};
     if(!w.hit(a,b,hitMove,"beam",dir,s.damageScale,point)) continue;
     if(s.primaryContact && a.team!==b.team) s.primaryContact.target=b;
-    s.nextHit.set(b,t+m.beam_tick_interval);
+    let next=t+m.beam_tick_interval;
+    if(s.hitsByVictim) {
+      const hits=(s.hitsByVictim.get(b) ?? 0)+1;
+      s.hitsByVictim.set(b,hits);
+      if(hits>=m.beam_max_hits) next=Infinity;
+    }
+    s.nextHit.set(b,next);
     s.volley?.bound.add(b);
     if(!s.impacted && m.shockwave_at==="impact") {
       pulse(w,a,m,b.pos,s.damageScale);
@@ -1364,7 +1371,9 @@ function update(w, s) {
           maxAimPitch(m),
         );
       }
-      const sweepTicks=m.beam_converge ? Math.ceil(m.active_ticks*.48) : m.active_ticks;
+      const sweepTicks=m.beam_converge
+        ? Math.min(m.beam_converge_ticks ?? Infinity, Math.ceil(m.active_ticks*.48))
+        : m.active_ticks;
       const sweepProgress=beamSweepProgress(t,sweepTicks,m.beam_converge);
       s.dir
         .copy(s.base)

@@ -163,6 +163,13 @@ export function directionGesture(last,tap,now) {
   // A second edge without a sampled neutral is a release/repress within one tick.
   if (last.id===tap.id && now-(last.neutralAt ?? now)<=STEP_TAP_WINDOW) return "step";
 }
+// The upstream sampler sends explicit releases, including between two ticks.
+// A release starts the double-tap window but never replaces the direction.
+export function consumeNeutral(last,tap,now) {
+  if(tap.id!=="neutral")return false;
+  if(last && (!tap.from || tap.from===last.id))last.neutralAt??=now;
+  return true;
+}
 export function markStickNeutral(last,input,now) {
   if (last && last.neutralAt==null && !input.x && !input.z) last.neutralAt=now;
 }
@@ -176,6 +183,7 @@ export function collectMovement(a, c, edges, now) {
   // jump presses: keep it as the anchor for the tap that ignites the dash.
   if (c.chordJump) a.lastJump = now;
   for (const tap of c.directionTaps || []) {
+    if(consumeNeutral(a.lastStick,tap,now))continue;
     const action = directionGesture(a.lastStick,tap,now);
     if (action === "step") a.stepDirection.set(tap.x,0,tap.z).normalize();
     if (action) a.queue.set(action,now);

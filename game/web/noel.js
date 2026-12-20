@@ -1,7 +1,7 @@
 // Game-space muzzle centres when the hip carriages are fully extended.
 export const vsbrPorts = [[-.62,.96,.88],[.62,.96,.88]];
-// Alpha baseline (2026-12-05): the untargetable boost lasts five seconds (was six).
-export const MEPE_TICKS = 300;
+// Aligned with Official 08275d5: the untargetable boost lasts six seconds.
+export const MEPE_TICKS = 360;
 // Recharge starts when the boost ends; ten seconds keeps the untargetable uptime near one third.
 export const MEPE_RELOAD = 600;
 

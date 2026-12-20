@@ -12,7 +12,7 @@ export function franzAlphaMainShot() {
     active_ticks: 4,
     recovery_ticks: 18,
     cooldown_ticks: 10,
-    damage: 65,
+    damage: 70,
     damage_correction_per_hit_pct: 30,
     down_value: 34,
     hitstun_ticks_override: 52,

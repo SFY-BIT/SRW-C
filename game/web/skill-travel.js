@@ -233,9 +233,9 @@ const branches = {
     note: "横方向＋副射，从左右晶体向同一落点照射。离开交点就能避开夹击。" },
     {input:"back", name:"冰环护阵", variant:"frostOrbit", funnel_orbit_guard:true,
       startup_ticks:12, active_ticks:6, recovery_ticks:22, funnel_count:4, funnel_orbit_radius_m:1.6,
-      funnel_lifetime_ticks:176, funnel_volley_count:2, funnel_volley_interval_ticks:52, funnel_shot_damage:18,
+      funnel_lifetime_ticks:220, funnel_volley_count:5, funnel_volley_interval_ticks:44, funnel_shot_damage:22,
       red_lock_range_m:35, funnel_deploy_ticks:8, projectile_speed_mps:48, projectile_radius_m:.34,
-      note:"后＋副射，四枚冰晶环身约三秒，分两轮截射 35 米内的锁定目标。掩体和黄锁时停射，Step 可切断本轮诱导，下一轮重新瞄准。与八翼连射共用弹仓。"}] },
+      note:"后＋副射，四枚冰晶环身 220 帧，分次截射 35 米内的锁定目标。掩体和黄锁时停射，Step 可切断本轮诱导，下一轮重新瞄准。与八翼连射共用弹仓。"}] },
   mecha_s_human: { special_melee: {input:"side", name:"荆棘螺旋鞭舞", variant:"roseWhipVortex",
     startup_ticks:8, active_ticks:19, recovery_ticks:22, directional_dash:true, dash_direction_mode:"lateral",
     dash_distance_m:5.5, travel:{start:.50,end:.18,arc:-1.1}, whipSweepDeg:220, whipReach:2.65,
@@ -300,8 +300,8 @@ export function prepareSkill(m, rig) {
       blast_ticks: 54, blast_growth_ticks: 21, airburst_range_m: 48,
       note:"架起散热盾，以肩炮发射核弹。起手至开炮后短时间有霸体。直击 150 伤害，爆风扩至 7 米，波及伤害 90。"});
   if (rig === "mecha_s_mecha" && m.move_id === "special_shot")
-    Object.assign(m, {startup_ticks: 25, active_ticks: 22, recovery_ticks: 38,
-      cancel_window_start: 47, cancel_window_end: 85, beam_tick_interval: 2,
+    Object.assign(m, {startup_ticks: 25, active_ticks: 54, recovery_ticks: 38,
+      cancel_window_start: 47, cancel_window_end: 117, beam_converge_ticks: 11,
       super_armor_end_tick: 25, beam_length_m: 36});
   if (rig === "polearm_z" && m.move_id === "special_melee") {
     m.name = "截云龙钻";

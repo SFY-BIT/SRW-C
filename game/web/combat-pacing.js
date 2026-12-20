@@ -93,12 +93,12 @@ function paceWeapons(m,type) {
     m.burst_interval_ticks++;
     m.active_ticks=Math.max(m.active_ticks,burstDelay(m,m.burst_count-1)+1);
   }
-  if (m.is_beam && m.beam_tick_interval<4) m.beam_tick_interval=4;
+  if (m.is_beam) m.beam_tick_interval=m.pacedBeamInterval ?? Math.max(4,m.beam_tick_interval ?? 4);
   // Two-stock offensive guns can still fire their second round on demand.
   // Space out back-to-back shots and the return of sustained magazine pressure.
   if (type==="powerShot" && m.ammo_max===2) {
     m.cooldown_ticks+=4;
-    m.ammo_recover_ticks=Math.ceil(m.ammo_recover_ticks*106/100);
+    if (!m.fixedReload) m.ammo_recover_ticks=Math.ceil(m.ammo_recover_ticks*106/100);
   }
 }
 
@@ -116,13 +116,11 @@ function retime(m,ultimateOpener,timing,openerLead) {
       m.startup_ticks=clamp(s,15,16); m.active_ticks=4; m.recovery_ticks=18;
       // The physical spear must finish extending through the projectile's flight.
       if(m.projectile_visual_style==="dragon_lance_bolt"){m.active_ticks=12;m.recovery_ticks=14;}
-      if(m.ammo_recover_ticks>0 && m.ammo_max>1) m.ammo_recover_ticks=Math.max(m.ammo_recover_ticks,150);
       m.cooldown_ticks=10; break;
     case "burst":
       if (hasHitstun) m.hitstun_ticks_override=clamp(m.hitstun_ticks_override || 44, 40, 50);
       m.startup_ticks=11; m.active_ticks=Math.max(5,burstDelay(m,m.burst_count-1)+2);
       m.recovery_ticks=18;
-      if(m.ammo_recover_ticks>0 && m.ammo_max>1) m.ammo_recover_ticks=Math.max(m.ammo_recover_ticks,140);
       m.cooldown_ticks=10; break;
     case "vulcan":
       if (hasHitstun) m.hitstun_ticks_override=Math.min(m.hitstun_ticks_override || 24, 26);
@@ -131,7 +129,6 @@ function retime(m,ultimateOpener,timing,openerLead) {
     case "limbRelay":
       if (hasHitstun) m.hitstun_ticks_override=clamp(m.hitstun_ticks_override || 46, 40, 52);
       m.startup_ticks=10; m.active_ticks=5; m.recovery_ticks=20;
-      if(m.ammo_recover_ticks>0 && m.ammo_max>1) m.ammo_recover_ticks=Math.max(m.ammo_recover_ticks,140);
       m.cooldown_ticks=10; break;
     case "shortBeam":
       m.startup_ticks=clamp(s,15,16); m.active_ticks=a; m.recovery_ticks=13; m.cooldown_ticks=11; break;

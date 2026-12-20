@@ -2,8 +2,8 @@
   "character_id": "yura",
   "display_name": "Yura · 由良",
   "cost": 2500,
-  "hp_max": 620,
-  "boost_max": 262,
+  "hp_max": 660,
+  "boost_max": 247,
   "move_speed_ground": 5.45,
   "move_speed_air": 6.25,
   "awaken_type": "assault",
@@ -33,7 +33,7 @@
         "sub_shot",
         "special_shot"
       ],
-      "damage": 70,
+      "damage": 60,
       "down_value": 35,
       "ammo_max": 5,
       "ammo_recover_ticks": 90,
@@ -48,7 +48,7 @@
         1
       ],
       "projectile_visual_style": "lunar_claw",
-      "red_lock_range_m": 29,
+      "red_lock_range_m": 31,
       "note": "袖口甩出一把月牙刃；刻出硬直后接盾冲，或翻身重选高度。"
     },
     "charge_shot": {
@@ -253,11 +253,11 @@
       "recovery_ticks": 19,
       "cancel_window_start": 43,
       "cancel_window_end": 56,
-      "damage": 61,
+      "damage": 55,
       "down_value": 15,
       "hitstun_ticks_override": 43,
       "ammo_max": 1,
-      "ammo_recover_ticks": 170,
+      "ammo_recover_ticks": 180,
       "cooldown_ticks": 40,
       "visual_color": [
         0.8,

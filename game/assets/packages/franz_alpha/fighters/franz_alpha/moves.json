@@ -1,9 +1,8 @@
 {
-  "character_id": "franz_alpha",
   "schemaVersion": 1,
   "cost": 2500,
-  "hp_max": 510,
-  "boost_max": 260,
+  "hp_max": 640,
+  "boost_max": 245,
   "move_speed_ground": 5.5,
   "move_speed_air": 6.15,
   "awaken_type": "assault",
@@ -30,6 +29,7 @@
     1
   ],
   "mecha": {},
+  "character_id": "franz_alpha",
   "aiProfile": {
     "gun": [
       "*",
@@ -113,7 +113,7 @@
       "homing_start_ticks": 0,
       "homing_end_ticks": 28,
       "homing_max_angle_rad": 0.34,
-      "damage": 65,
+      "damage": 70,
       "down_value": 34,
       "damage_correction_per_hit_pct": 30,
       "hitstun_ticks_override": 52,
@@ -195,8 +195,9 @@
       },
       "variant": "alphaQuickSnipe",
       "name": "磁轨·速狙",
+      "charge_ticks": 90,
       "projectile_visual_style": "rail_slug_amber",
-      "note": "长按主射蓄满后松开，足止并从独立枪口射出高诱导高速磁轨速狙，命中即强制倒地。"
+      "note": "长按主射 1.5 秒蓄满后松开，足止并从独立枪口射出高诱导高速磁轨速狙，命中即强制倒地。"
     },
     "sub_shot": {
       "move_id": "sub_shot",

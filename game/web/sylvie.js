@@ -2,13 +2,13 @@ import { registerUnitHooks } from "./unit-hooks.js";
 import { applyCombatPacing } from "./combat-pacing.js";
 import { wideGuardFaces } from "./shield.js";
 // Old Harbour escort division. The shield faces the committed attack bearing.
-// Alpha baseline (2026-12-05): Full Sail lasts 12 s and vents for 18 s (was 20 s).
-export const PHANTOM_TICKS=12*60;
-export const HEAT_TICKS=18*60;
+// Aligned with Official 08275d5: Full Sail lasts 20 s and vents for 20 s.
+export const PHANTOM_TICKS=20*60;
+export const HEAT_TICKS=20*60;
 const SAIL_WEAPON_RELOAD_TICKS=120;
 // Final startup and recovery at 60 Hz. Contact and shield travel keep their active beats.
 export const sylvieTiming={
-  butterflyBuster:[11,24], charge_shot:[13,21], phantomBash:[8,23], mirageBird:[8,28],
+  butterflyBuster:[9,24], charge_shot:[13,21], phantomBash:[8,23], mirageBird:[8,28],
   melee:[14,17], melee_2:[11,18], melee_3:[14,23], phantomLight:[4,16],
   sailWhip:[8,19], harmonica:[12,24], harmonicaRush:[12,24],
 };
@@ -40,15 +40,15 @@ export function sailWeapons(defaults,kit) {
   const cannon={projectile_visual_style:"butterfly_pulse",projectile_speed_mps:48,projectile_range_m:48,
     red_lock_range_m:39,projectile_radius_m:.32,homing_turn_rate_rad_per_sec:0,homing_pitch_rate_rad_per_sec:0};
   return {
-    whip:{...defaults,...technique("sub_shot",[8,13,19],108,100,{variant:"sailWhip",name:"翠焰横鞭",input:"side",
-      whipReach:10,whipSweepDeg:200,whiffDashAfter:27,is_ashidome:true,knockback_speed_mps:38,
+    whip:{...defaults,...technique("sub_shot",[8,13,19],90,100,{variant:"sailWhip",name:"翠焰横鞭",input:"side",
+      whipReach:12,whipSweepDeg:240,whiffDashAfter:27,is_ashidome:true,knockback_speed_mps:38,
       ammo_max:shield.ammo_max,ammo_recover_ticks:SAIL_WEAPON_RELOAD_TICKS,cooldown_ticks:SAIL_WEAPON_RELOAD_TICKS,
-      note:"与盾冲共用一发。由输入侧起鞭，以 10 米长鞭横扫 200°，扫中一击击倒，并将目标向外打飞。"})},
-    fan:{...defaults,...technique("special_shot",[12,4,24],66,50,{variant:"harmonica",name:"七联口琴炮",is_ashidome:true,
-      stagger_value:50,stun_kind:"spin",...cannon,
-      ammo_max:bird.ammo_max,ammo_recover_ticks:SAIL_WEAPON_RELOAD_TICKS,cooldown_ticks:SAIL_WEAPON_RELOAD_TICKS,
-      note:"七个射口同时扇射，覆盖前方横移路线。弹道在开火时固定，连中两束触发硬直并旋转击倒。"})},
-    rush:{...defaults,...technique("special_melee",[12,30,24],48,34,{...cannon,variant:"harmonicaRush",name:"口琴炮冲锋散射",
+      note:"与盾冲共用一发。由输入侧起鞭，以 12 米长鞭横扫 240°，扫中一击击倒，并将目标向外打飞。"})},
+    fan:{...defaults,...technique("special_shot",[12,4,24],50,20,{variant:"harmonica",name:"七联口琴炮",is_ashidome:true,
+      damage_correction_per_hit_pct:20,stagger_value:50,stun_kind:"spin",...cannon,
+      ammo_max:bird.ammo_max,ammo_recover_ticks:180,cooldown_ticks:180,
+      note:"七个射口同时扇射，覆盖前方横移路线。弹道在开火时固定，满倒地值需要五束命中。"})},
+    rush:{...defaults,...technique("special_melee",[12,30,24],38,34,{...cannon,variant:"harmonicaRush",name:"口琴炮冲锋散射",
       stagger_value:34,directional_dash:true,dash_direction_mode:"forward",dash_distance_m:14,is_ashidome:true,
       travel:{approach:true,limit:14,exit:-2,start:.82,end:.36},burst_count:3,burst_interval_ticks:10,
       cooldown_ticks:7*60,ammo_max:0,ammo_recover_ticks:0,
@@ -62,7 +62,7 @@ export function fullSailKit(kit,{whip,fan,rush}) {
   const lead=main.startup_ticks-8;
   return {...kit,main_shot:{...main,startup_ticks:8,recovery_ticks:main.recovery_ticks-5,
     cancel_window_start:main.cancel_window_start-lead,cancel_window_end:main.cancel_window_end-lead-5,
-    cooldown_ticks:9,projectile_speed_mps:38,damage:42,stagger_value:50,damage_correction_per_hit_pct:15,down_value:main.down_value/2,pairedBuster:true},
+    cooldown_ticks:9,red_lock_range_m:39,projectile_speed_mps:38,damage:44,stagger_value:50,damage_correction_per_hit_pct:15,down_value:main.down_value/2,pairedBuster:true},
     sub_shot:{...shield,rush_distance_m:17,rush_speed_mps:17*60/(active-brace),active_ticks:active,
       cancel_window_end:shield.cancel_window_end+active-shield.active_ticks,branch:whip,hudName:"盾冲 / 横鞭"},
     special_shot:fan,special_melee:rush};

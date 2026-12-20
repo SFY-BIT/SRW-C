@@ -11,7 +11,7 @@ export function directShotDamageScale(from, to) {
   if (!from) return 1;
   const routes = to.cancel_damage_from;
   const authored = routes?.[from.variant] ?? routes?.[from.move_id] ?? to.cancel_damage_mult;
-  return authored ?? (to.move_id==="main_shot" || to.move_id==="charge_shot" ? 1 : .7);
+  return authored ?? (to.move_id==="main_shot" || to.move_id==="charge_shot" ? 1 : .8);
 }
 const main = "main_shot", cs = "charge_shot", sub = "sub_shot";
 const special = "special_shot", art = "special_melee";
@@ -24,16 +24,16 @@ const rules = {
   },
   caster_a: {
     [main]: {pacedStartup:9, down_value:14, cancel_routes:[sub,special]},
-    [cs]: {pacedStartup:16, down_value:52, damage:75, burst_spread_angle_deg:7.5, cancel_routes:[sub,special]},
+    [cs]: {pacedStartup:16, down_value:52, damage:90, burst_spread_angle_deg:7.5, cancel_routes:[sub,special]},
     [sub]: {name:"冰晶浮游炮·八翼连射", pacedStartup:9, damage:28, down_value:9, cancel_damage_mult:1, cancel_routes:[special,art,cs],
-      red_lock_range_m:40, funnel_count:8, funnel_shot_damage:28, funnel_volley_count:1, funnel_volley_interval_ticks:24,
-      wingArray:{deploy:8, pairGap:4, fold:10, round:{projectile_visual_style:"crystal_lance",
-        projectile_speed_mps:46, projectile_radius_m:.38, projectile_range_m:64, homing_turn_rate_rad_per_sec:1.05}},
-      note:"八枚冰晶从身后展翼，四对炮口由内向外接力射击一轮，共 8 发。红锁 40 米，炮口会预判横移。Step 可切断整阵的诱导。"},
+      red_lock_range_m:46, funnel_count:8, funnel_shot_damage:28, funnel_volley_count:2, funnel_volley_interval_ticks:29,
+      wingArray:{deploy:8, pairGap:8, fold:10, round:{projectile_visual_style:"crystal_lance",
+        projectile_speed_mps:52, projectile_radius_m:.38, projectile_range_m:64, homing_turn_rate_rad_per_sec:1.05}},
+      note:"八枚冰晶从身后展翼，四对炮口由内向外接力射击，再扫一轮，共 16 发。红锁 46 米，炮口会预判横移。Step 可切断余下整阵的诱导。"},
     flankBeams: {pacedStartup:20, down_value:14, stagger_value:100, cancel_damage_from:{[main]:.8},
       cancel_window_start:42, cancel_window_end:66, cancel_routes:[special]},
     crystalLances: {damage:36, down_value:20, cancel_window_start:24, cancel_window_end:54, cancel_routes:[sub,special]},
-    frostOrbit: {damage:18, down_value:8, stagger_value:100, cancel_window_start:18, cancel_window_end:40, cancel_routes:[special,art,cs]},
+    frostOrbit: {damage:22, down_value:8, stagger_value:100, cancel_window_start:18, cancel_window_end:40, cancel_routes:[special,art,cs]},
     [special]: {pacedStartup:26, down_value:12, beam_holds_altitude:true, cancel_routes:[sub],
       spiralVolley:{interval:5, arms:3, radius:2.65, spin:.12, speed:36, damage:14, down:5},
       note:"悬停照射一秒，三色星弹绕冰束螺旋前进。中心持续命中，外围星弹各自有判定，可以从弹隙穿过。"},
@@ -49,7 +49,7 @@ const rules = {
     [sub]: {down_value:25, cancel_routes:[special,art,cs]},
     [special]: {cancel_routes:[art], damage:84, down_value:25, damage_correction_per_hit_pct:8,
       shot_push_mps:1.8, visual_color:[.30,.22,.49,1], visual_size_scale:1, projectile_radius_m:1.25,
-      spiritSword:{damage:48, down_value:12, damage_correction_per_hit_pct:6, finishDamage:152, passes:3,
+      spiritSword:{damage:48, down_value:12, damage_correction_per_hit_pct:6, finishDamage:100, passes:3,
         projectile_speed_mps:55, projectile_radius_m:.42, shot_push_mps:0, hitstun_ticks_override:31,
         visual_size_scale:1, visual_color:[.24,.69,1,1], burst_alt_visual_color:[0,0,0,0], arc_visual:false, arc_overlay_texture:"",
         homing_turn_rate_rad_per_sec:0, homing_pitch_rate_rad_per_sec:0},
@@ -78,7 +78,7 @@ const rules = {
     [main]: {down_value:7, cancel_routes:[sub,special,art]},
     [cs]: {down_value:25, burst_spread_angle_deg:9, cancel_routes:[special,art]},
     microMissileArc: {cancel_routes:[special,art]},
-    [special]: {down_value:25, cancel_routes:[art]},
+    [special]: {down_value:5, pacedBeamInterval:3, cancel_routes:[art]},
     roseForm: {cancel_routes:[main,cs,special,art]},
     wingWeave: {cancel_window_start:22, cancel_window_end:50, cancel_routes:[main,cs,art]},
   },
@@ -91,7 +91,7 @@ const rules = {
     crimsonStep: {cancel_window_start:15, cancel_window_end:31, cancel_routes:["melee",art,main]},
     [art]: {cancel_window_start:20, cancel_window_end:46, cancel_routes:[special,"melee"],
       melee_followup:"hit", skillCancel:special, note:"侧翼斩命中可预输入特射或格斗。"},
-    [special]: {down_value:100, beam_damage_per_tick:76},
+    [special]: {down_value:100, beam_damage_per_tick:86, beam_length_m:42},
   },
   pyro_f: {
     [main]: {down_value:20, cancel_routes:[sub,special,art]},
@@ -115,7 +115,7 @@ const rules = {
     [special]: {down_value:11, cancel_routes:[sub]},
   },
   eleanor: {
-    [main]: {down_value:100, cancel_routes:[sub,special,art]},
+    [main]: {down_value:12, cancel_routes:[sub,special,art]},
     [cs]: {down_value:30, cancel_routes:[art]},
     [sub]: {cancel_window_start:20, cancel_window_end:62, cancel_routes:[main], wardRiposteRoutes:["melee",art,main]},
     astralSweep: {down_value:9},
@@ -127,7 +127,7 @@ const rules = {
     [main]: {down_value:40, cancel_routes:[sub,special,art]},
     [cs]: {down_value:52, cancel_routes:[sub,art]},
     [sub]: {down_value:50, cancel_routes:[special,art]},
-    [special]: {down_value:5},
+    [special]: {down_value:8},
     [art]: {cancel_routes:[sub,special,cs]},
     vaultRoll: {damage:46, homing_turn_rate_rad_per_sec:0.90},
     wingCrossBlitz: {cancel_routes:[], confirmedCancelRoutes:["melee",sub,special]},

@@ -160,7 +160,7 @@ export function skillResources(move, def, alternate) {
       nominal(move.enhanceDurationTicks ?? 720),
       nominal(move.enhanceReloadTicks ?? 1200));
   if (move.move_id === "charge_shot")
-    return t("长按主射 {0}{1}", nominal(CHARGE_TICKS), move.variant === "flameRush" ? t(" 蓄满，松开冲锋") :
+    return t("长按主射 {0}{1}", nominal(move.charge_ticks || CHARGE_TICKS), move.variant === "flameRush" ? t(" 蓄满，松开冲锋") :
       move.variant==="pressure" ? t(" 蓄满，后＋松开震地") : t(" 蓄满，松开发射"));
   if (move.variant === "phantomLight") return t("满帆 {0} 秒 · 散热 {1} 秒", PHANTOM_TICKS/60, move.ammo_recover_ticks/60);
   if (move.variant === "harmonicaRush") return t("满帆中再次按特格 · 独立 CD {0}", nominal(move.cooldown_ticks));

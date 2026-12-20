@@ -19,7 +19,7 @@ export function launchDuet(w,a,b,m,origin,aim) {
     const end=focus.clone().addScaledVector(side,sign*m.flank_offset_m).addScaledVector(dir,-setback).addScaledVector(up,.6);
     keepInsideArena(end,w.stage.arena_radius||w.stage.radius);
     const bend=origin.clone().lerp(end,.47).addScaledVector(side,sign*2.5).addScaledVector(up,1);
-    w.weapons.push({type:"duetPick",a,b,m,pos:origin.clone(),origin,bend,end,age:0,index,
+    w.weapons.push({type:"duetPick",a,b,m,damageScale:a.greenShot ? .8 : 1,pos:origin.clone(),origin,bend,end,age:0,index,
       fireAt:m.deploy_ticks+index*m.answer_delay_ticks,epoch:b.trackEpoch,locked,lastAim:focus.clone()});
   }
   w.emit("active",a,{move:m,pos:origin.clone(),color:m.visual_color});
@@ -42,7 +42,7 @@ export function advancePick(w,s,t,bolt) {
   if(t===s.fireAt) {
     const dir=s.lastAim.clone().sub(pos);
     if(dir.lengthSq()<.0001) dir.copy(a.face);
-    bolt(w,a,b,m,0,s.index,{fixedDirection:true,dir:dir.normalize(),pos});
+    bolt(w,a,b,m,0,s.index,{fixedDirection:true,dir:dir.normalize(),pos,damageScale:s.damageScale});
   }
   return t<s.fireAt+5;
 }

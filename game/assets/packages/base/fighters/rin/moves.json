@@ -2,10 +2,10 @@
   "character_id": "rin",
   "display_name": "Rin",
   "cost": 2500,
-  "hp_max": 620,
-  "boost_max": 252,
+  "hp_max": 680,
+  "boost_max": 238,
   "move_speed_ground": 5.8,
-  "move_speed_air": 5.65,
+  "move_speed_air": 5.1,
   "awaken_type": "assault",
   "awaken_max": 100,
   "awaken_duration_ticks": 600,
@@ -47,7 +47,7 @@
       ],
       "projectile_visual_style": "saya_wave",
       "homing_turn_rate_rad_per_sec": 0.55,
-      "red_lock_range_m": 22,
+      "red_lock_range_m": 19,
       "note": "横拔一刀，送出一道二十米剑气。出手后可接横雷或擦身步。"
     },
     "charge_shot": {

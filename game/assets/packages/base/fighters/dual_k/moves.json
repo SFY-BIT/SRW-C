@@ -2,8 +2,8 @@
   "character_id": "dual_k",
   "display_name": "Kaiden",
   "cost": 2000,
-  "hp_max": 475,
-  "boost_max": 248,
+  "hp_max": 600,
+  "boost_max": 280,
   "move_speed_ground": 6,
   "move_speed_air": 5.5,
   "awaken_type": "blast",
@@ -90,7 +90,8 @@
       "vfx_impact_style": "twin_blade_shatter_glow",
       "damage_correction_per_hit_pct": 10,
       "damage_correction_floor_pct": 40,
-      "weapon_default_visible": true
+      "weapon_default_visible": true,
+      "red_lock_range_m": 32
     },
     "melee": {
       "move_id": "melee",

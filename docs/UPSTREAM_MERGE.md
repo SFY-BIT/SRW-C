@@ -40,7 +40,7 @@ git switch --detach 08275d52e64ee371283e2ac5d697920106a09c8f
 git lfs pull
 ```
 
-将[覆盖包](upstream/SRW-C-08275d5.zip)解压至这个干净目录，保留官方其余文件。官方源码 ZIP 中可能只有 LFS 指针，缺少实际模型会导致载入失败。请先提交或另存已有改动。覆盖包 SHA-256 为 `2335b076f4b67b055ab3c4813af542c28ec7afe7372da05545eddf0c6548a1a7`。
+将[覆盖包](upstream/SRW-C-08275d5.zip)解压至这个干净目录，保留官方其余文件。官方源码 ZIP 中可能只有 LFS 指针，缺少实际模型会导致载入失败。请先提交或另存已有改动。覆盖包 SHA-256 为 `8564574501ac63dced98dc0582e92df64cd8daf85dcac92a522dd891326cc2d1`。
 
 ```sh
 npm ci
@@ -95,14 +95,14 @@ npm start
 
 ### 官方兼容性检查
 
-以下四组选测共 166 项，129 项通过，37 项未通过。保留官方断言供排查兼容性使用，手感以 SRW-C 逐帧结果验收。
+以下四组选测共 166 项，132 项通过，34 项未通过。保留官方断言供排查兼容性使用，手感以 SRW-C 逐帧结果验收。
 
 | 测试文件 | 未通过 | 观察 |
 | --- | ---: | --- |
 | local-input-timing | 7 | 起喷、跳跃和落地窗口等预期不同 |
 | rapid-primary | 21 | 按下与松开、连续主射、组合键及落地预输入仍需按设备交叉验证 |
-| relay | 3 | 官方用固定 HP 数值断言 COST 调整和换人，SRW-C 使用本地机体 HP |
-| survival-beta | 6 | 1 项 HP、3 项借用武装姿态或音效、2 项地形运动断言。复测中雪代已落桥但最高点低于桥面参考值约 0.005 米，南岸持续方向输入使 BD 在观测期结束时仍未落地 |
+| relay | 0 | 8 项全部通过（22 机耐久、COST OVER 进十规则与接力复活事件已对齐官方 08275d5） |
+| survival-beta | 6 | 药水 HP 上限校验已通过；余下 3 项借用武装姿态或音效、3 项地形跃迁断言（对齐官方空速与推进量后的路径差异） |
 
 ```sh
 node --test tests/relay.test.mjs tests/survival-beta.test.mjs tests/local-input-timing.test.mjs tests/rapid-primary.test.mjs

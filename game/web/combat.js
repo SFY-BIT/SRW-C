@@ -3,7 +3,7 @@ import {ArenaTerrain} from "./arena-terrain.js";
 import "./game-units.js";
 import { moveHooks, unitHooks } from "./unit-hooks.js";
 import {trackLevelFlight, carryLevelShot, releaseLevelShot, applyLevelFlight} from "./level-flight.js";
-import { balanceWeapon, comboDamage, MIN_COMBO_RATE, COMBO_RESET_TICKS } from "./damage-balance.js";
+import { balanceWeapon, burstDamageRates, comboDamage, hullDamageScale, MIN_COMBO_RATE, COMBO_RESET_TICKS } from "./damage-balance.js";
 import {freezeChimeraRay,zoomFinish} from "./weapons.js";
 // Fixed 60 Hz match simulation. Inputs are frame snapshots, graphics consume events.
 import {
@@ -40,8 +40,9 @@ import { prepareMeleeBranches, meleeBearing, meleeDirection, branchDistance, adv
 import { startMeleeMotion, advanceMeleeApproach, limitMeleeSwing } from "./melee-motion.js";
 import { STAGGER_LIMIT, bladeBeat, impactClass, deriveStunKind, impacts, torsoDrop, canAirRecover, triggersHitReaction, tumbleTypes } from "./impact-timing.js";
 import { applyCombatPacing, distractedRange, dispiritedDamage } from "./combat-pacing.js";
+import { weaponResources } from "./weapon-resources.js";
 import {BurstInput} from "./burst-input.js";
-import { BURST_STOP_TICKS, ESCAPE_GUARD_TICKS, ESCAPE_RADIUS, KO_AWAKENING_BONUS, gainAwakening, makeAwakeningSkill } from "./awakening.js";
+import { BURST_STOP_TICKS, ESCAPE_GUARD_TICKS, ESCAPE_RADIUS, activateBurstResources, gainAwakening, makeAwakeningSkill } from "./awakening.js";
 import { normalizeCustomUnit, burstProfile, physicsOf } from "./exvs-unit-schema.js";
 export const v = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -150,6 +151,7 @@ export function prepare(data) {
       const hooks=unitHooks(rig);
       for (const key of Object.keys(kit)) {
         kit[key] = { ...data.defaults, ...kit[key] };
+        Object.assign(kit[key], weaponResources[rig]?.[key]);
         // Imported kits give CS a magazine. In the web rules the held charge is its only resource.
         if (key === "charge_shot")
           Object.assign(kit[key], { ammo_max: 0, ammo_recover_ticks: 0, cooldown_ticks: 0 });
@@ -271,6 +273,7 @@ export class Fighter {
       castRed: false,
       hasAimPoint: false,
       savedRedLock: null,
+      greenShot: false,
       routedShot: false,
       shotDamageScale: 1,
       steerRate: 0,
@@ -348,19 +351,16 @@ export class Fighter {
     this.contributors.clear();
     this.finisher = null;
   }
+  get chargePerTick() { return CHARGE_TICKS / (this.kit.charge_shot?.charge_ticks || CHARGE_TICKS); }
   get ultimate() { return this.form ? this.def.mechaUltimate : this.def.ultimate; }
-  awaken() {
-    const portion = this.aw > 0 ? Math.max(.5,this.aw/this.def.awaken_max) : 1;
-    this.aw = 0;
-    this.burstDuration = Math.round(this.def.awaken_duration_ticks * (this.def.awaken_type === "extend" ? 1.5 : 1) * portion);
-    this.awake = this.burstDuration;
+  awaken(escape = false) {
+    activateBurstResources(this, escape);
     this.burstActionCarry = 0;
     this.ultimateUsed = false;
     const thermalCell=["mepe","phantomLight"].includes(this.baseKit.special_melee?.variant) ? this.ammo.special_melee : null;
     this.ammo = ammoKit(this);
     if(thermalCell)this.ammo.special_melee=thermalCell;
     this.formCD = 0;
-    this.boost = this.def.boost_max;
     if (this.hot) this.land = 0;
     this.hot = false;
   }
@@ -604,7 +604,9 @@ export class Fighter {
     const shootingLink = link === "cancel" && !isMelee(move);
     this.rapidFire = shootingLink && this.canRapidFire(move);
     this.routedShot = shootingLink && !this.awake;
-    this.shotDamageScale = this.routedShot ? directShotDamageScale(this.move,move) : 1;
+    if (link !== "followup")
+      this.greenShot = !!(opponent && !this.awake && !isMelee(move) && this.pos.distanceTo(opponent.pos) > lockRange(move, this));
+    this.shotDamageScale = (this.routedShot ? directShotDamageScale(this.move, move) : 1) * (this.greenShot ? .8 : 1);
     if (move.ultimateName && move.variant==="resonanceDome") this.encoreCast={beat:0};
     move = unitHooks(this.def).transformMove?.(this, move) ?? move;
     moveHooks(move).beforeStart?.(this,move);
@@ -805,15 +807,21 @@ export class Match {
   dealDamage(attacker, victim, damage) {
     const lost = victim.takeDamage(attacker, damage);
     if (attacker.team === victim.team) return lost;
-    const atkGain = lost * 3;
-    const vicGain = Math.round(lost * 8400 / Math.max(1, victim.def.hp_max));
-    gainAwakening(this, attacker, atkGain);
-    gainAwakening(this, victim, vicGain);
+    gainAwakening(this, attacker, lost * 3);
+    const perHP = 55 * victim.def.awaken_max / (victim.def.baseHull ?? victim.def.hp_max);
+    gainAwakening(this, victim, Math.round((victim.hp + lost) * perHP) - Math.round(victim.hp * perHP));
     return lost;
   }
-  comboHit(a,b,power,loss) {
+  comboHit(a,b,power,loss,finalScale=1,delivery) {
     const correction=b.rate, prior=b.combo ? b.comboDamage : 0;
-    const damage=comboDamage(power,correction,prior);
+    if (a.awake && delivery) {
+      const rates=burstDamageRates(a.def);
+      power*=(delivery==="contact" ? rates.melee : rates.shot)/100;
+    }
+    if (b.awake) power*=burstDamageRates(b.def).taken/100;
+    if (b.mepeTicks) power*=1.5;
+    power*=hullDamageScale(a,b);
+    const damage=comboDamage(power,correction,prior,finalScale);
     const hpLost=this.dealDamage(a,b,damage);
     b.comboDamage=prior+hpLost;
     b.rate=Math.max(MIN_COMBO_RATE,correction-loss);
@@ -869,7 +877,7 @@ export class Match {
       if (a.escapeGuard || m.remoteContact) return false;
       a.stun = Math.max(a.stun, guard.counter_stun_ticks);
       const direction = a.pos.clone().sub(b.pos).normalize();
-      const riposte = this.comboHit(b,a,guard.counter_riposte_damage * (b.dispirited ? dispiritedDamage : 1),guard.damage_correction_per_hit_pct);
+      const riposte = this.comboHit(b,a,guard.counter_riposte_damage * (b.dispirited ? dispiritedDamage : 1),guard.damage_correction_per_hit_pct,1,"contact");
       this.interrupt(a, riposte.damage, direction, "heavy", "contact");
       a.flash = 9;
       this.emit("counter", b, {
@@ -889,15 +897,12 @@ export class Match {
     if (syncHit) damageScale *= a.kit.special_melee.syncDamageMult ?? 1;
     const shatter = (a.def.behaviorId ?? a.def.character_id) === "pyro_f" && b.frozen > 0 && m.damage_mult_vs_frozen > 1;
     const atkBurst = a.awake ? burstProfile(a) : null;
-    const defBurst = b.awake ? burstProfile(b) : null;
     const isMeleeAttack = contact || contactMove(m) || m.variant === "horizon" || m.variant === "horizonVertical";
-    const awakePower = atkBurst ? (isMeleeAttack ? atkBurst.meleeDamageMult : atkBurst.rangedDamageMult) : 1;
-    const defenseScale = defBurst ? defBurst.damageTakenMult : 1;
-    const power = m.damage * damageScale * (friendlyFire ? .25 : 1) * (a.dispirited ? dispiritedDamage : 1) *
-      awakePower * defenseScale * (b.frozen ? m.damage_mult_vs_frozen : 1);
+    const power = m.damage * damageScale * (a.dispirited ? dispiritedDamage : 1) *
+      (b.frozen ? m.damage_mult_vs_frozen : 1);
     if (!friendlyFire) moveHooks(m).recordHit?.(a,b,m);
     if (contact && m.meleeBranch==="finish" && unitHooks(a.def.character_id).finisherPorts) zoomFinish(this,a,b,m);
-    const impact=this.comboHit(a,b,power,m.damage_correction_per_hit_pct);
+    const impact=this.comboHit(a,b,power,m.damage_correction_per_hit_pct,friendlyFire ? .25 : 1,isMeleeAttack ? "contact" : delivery);
     const {hpLost,damage:dmg}=impact;
     if (!friendlyFire && hpLost && m.absorption) unitHooks(a.def.character_id).absorbEmotion?.(a,m);
     if (contact && m.ember && b.hp) b.ember={source:a,remaining:10};
@@ -1135,7 +1140,7 @@ export class Match {
         const escape = !!(a.stun || a.down);
         if (escape) this.escapeHit(a, bursting);
         const full = a.aw >= a.def.awaken_max;
-        a.awaken();
+        a.awaken(escape);
         this.emit("awaken", a, {escape});
         this.burstCutIn.casts.push({slot:a.slot, mecha:!!a.form, full});
       }
@@ -1184,12 +1189,18 @@ export class Match {
     if (this.liveBlades.length) resolveBladePairs(this,this.liveBlades,this.bladeContacts);
     advanceWeapons(this);
     const knockedOut = this.f.filter(a => !a.hp && !a.dead);
-    for (const a of knockedOut) a.cost = Math.max(0, a.cost - a.def.cost);
+    for (const a of knockedOut) {
+      a.cost = Math.max(0, a.cost - a.def.cost);
+      gainAwakening(this, a, a.def.awaken_max * 30);
+      for (const ally of this.teams[a.team])
+        if (ally !== a && !ally.dead) gainAwakening(this, ally, ally.def.awaken_max * 9);
+    }
     // Snapshot after all KOs on this tick. Later team losses cannot change
     // the HP already awarded to a fighter waiting to respawn.
     for (const a of knockedOut) {
-      a.respawnHp = Math.ceil(a.def.hp_max * Math.min(a.cost, a.def.cost) / a.def.cost);
-      a.pendingKoAwakening = a.awake ? 0 : (KO_AWAKENING_BONUS[a.def.cost] ?? 1800);
+      const reserveHp = a.def.hp_max * a.cost / a.def.cost;
+      a.respawnHp = Math.min(a.def.hp_max, 10 * Math.ceil(reserveHp / 10));
+      a.pendingKoAwakening = 0;
       const killer = a.finisher || this.enemies(a)[0];
       a.countDeath();
       a.dead = 180;
@@ -1273,8 +1284,9 @@ export class Match {
     }
     if (!canCharge) a.charge = 0;
     if (canCharge && a.chargeHeld) {
-      const chargeRate = a.awake ? burstProfile(a).chargeSpeedMult : 1;
-      a.charge = Math.min(CHARGE_TICKS, a.charge + chargeRate);
+      const chargeRate = a.chargePerTick * (a.awake ? burstProfile(a).chargeSpeedMult : 1);
+      const next = a.charge + chargeRate;
+      a.charge = next >= CHARGE_TICKS - 1e-9 ? CHARGE_TICKS : next;
     }
     if (canCharge && !charged && a.charge >= CHARGE_TICKS) this.emit("chargeReady", a);
     // Target selection follows the input clock, even while combat actions are frozen.
@@ -1489,7 +1501,7 @@ export class Match {
           a.pendingKoAwakening = 0;
         }
         this.emit("respawn", a);
-        if (a.respawnHp < a.def.hp_max) this.emit("costOver", a, { team: a.team });
+        if (!this.relay && a.respawnHp < a.def.hp_max) this.emit("costOver", a, { team: a.team });
       }
       return;
     }
@@ -1568,6 +1580,8 @@ export class Match {
           a.moveSpent && a.frame<a.move.startup_ticks) continue;
       if (r.cd) r.cd--;
       if (r.repeatTicks && --r.repeatTicks === 0) delete r.repeatTicks;
+      if (r.n < m.ammo_max && m.reloadAfterWeapon && this.weapons.some(s =>
+        s.a === a && s.type === m.reloadAfterWeapon && s.m.move_id === k && !s.m.ultimateName)) continue;
       const reloadTicks=r.reloadTicks ?? m.ammo_recover_ticks;
       const reloadRate = a.awake ? burstProfile(a).reloadSpeedMult : 1;
       if (

@@ -77,3 +77,38 @@ assert.equal(Object.keys(expected).length,374);
 const failed=Object.keys(expected).filter(key=>expected[key]!==actual[key]);
 assert.deepEqual(failed,[],"SRW-C trace divergence: "+failed.join(", "));
 console.log("374 SRW-C frame comparisons passed.");
+
+import {Controls,defaults} from "./web/input.js";
+import {padDefaults} from "./web/pad-bindings.js";
+import {PerspectiveCamera} from "three";
+import {BurstInput} from "./web/srw/burst-input.js";
+function padTrial(sequence,slot=0){
+  const controls=new Controls({binds:defaults,padBinds:[padDefaults,padDefaults]});
+  const pads=[0,1].map(index=>({index,axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false}))}));
+  const pad=pads[slot],camera=new PerspectiveCamera();
+  const w=new Match(d,["dual_k","sylvie"],{radius:100,P1Spawn:[0,0,0],EnemySpawn:[0,0,-30]});
+  for(let i=0;i<120;i++)w.tick();
+  const steps=[],samples=[];
+  for(const [f,dir] of sequence.entries()){
+    pad.axes[0]=dir==="stick"?1:0;
+    for(const [i,b] of pad.buttons.entries())b.pressed=dir!==null && i===padDefaults[dir];
+    const inputs=pads.map((_,seat)=>controls.get(seat,2,camera,f,undefined,pads));
+    samples.push(inputs[slot]);
+    controls.endFrame();
+    w.tick(inputs);
+    for(const e of w.events)if(e.type==="step")steps.push([f,e.a.slot]);
+  }
+  return {steps,samples,w};
+}
+for(const slot of [0,1])for(const dir of ["left","right","up","down","stick"]){
+  const {steps,samples,w}=padTrial([dir,null,dir],slot);
+  assert.deepEqual(steps,[[2,slot]],"double tap "+dir+" seat "+slot);
+  const burst=new BurstInput(w.f[slot],{},w.frame);
+  samples.forEach((input,i)=>burst.sample(input,i));
+  assert.equal(burst.move?.key,"step");
+}
+assert.deepEqual(padTrial(["left","left","left"]).steps,[]);
+assert.deepEqual(padTrial(["left",null,"right"]).steps,[]);
+assert.deepEqual(padTrial(["left",...Array(12).fill(null),"left"]).steps,[[13,0]]);
+assert.deepEqual(padTrial(["left",...Array(13).fill(null),"left"]).steps,[]);
+console.log("D-pad and analog Step, both seats, burst and 12-frame boundary passed.");

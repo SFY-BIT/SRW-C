@@ -1,9 +1,33 @@
 import { MIN_COMBO_RATE } from "./damage-balance.js";
 export const BURST_STOP_TICKS = 48;
-export const ESCAPE_RADIUS = 6, ESCAPE_GUARD_TICKS = 12;
-// EXVS respawn awakening bonus by unit cost (in hundredths of a 100-point meter).
-// Denied when knocked out while already in Awakening (覚醒落ち).
+export const ESCAPE_RADIUS = 6, ESCAPE_GUARD_TICKS = 60;
+// Legacy export kept for callers; non-relay KO uses official 30 / 9 point awards.
 export const KO_AWAKENING_BONUS = Object.freeze({ 3000: 1800, 2500: 2000, 2000: 1800, 1500: 1200 });
+
+// EXVS2 2020-08: seconds on the stock 600-tick authoring scale, boost restored as a share of capacity.
+const burstProfiles = {
+  assault: {halfSeconds:7, fullSeconds:17.5, halfBoost:.5, fullBoost:.8, escapeBoost:.7, escapeRetained:.7},
+  blast:   {halfSeconds:7, fullSeconds:17.5, halfBoost:.3, fullBoost:.6, escapeBoost:.5, escapeRetained:.7},
+  extend:  {halfSeconds:6.5, fullSeconds:16.5, halfBoost:.4, fullBoost:.7, escapeBoost:.5, escapeRetained:.4},
+};
+
+export function activateBurstResources(a, escape = false) {
+  const profile = burstProfiles[a.def.awaken_type] ?? burstProfiles.assault;
+  const charge = a.aw > 0 ? Math.min(1, Math.max(.5, a.aw / a.def.awaken_max)) : 1;
+  a.burstFull = charge === 1;
+  const seconds = a.burstFull ? profile.fullSeconds : profile.halfSeconds * 2 * charge;
+  const retained = escape ? profile.escapeRetained : 1;
+  const boost = escape ? profile.escapeBoost : a.burstFull ? profile.fullBoost : profile.halfBoost;
+  a.burstMeter = charge * retained;
+  a.burstDuration = Math.max(1, Math.round(seconds * 60 * (a.def.awaken_duration_ticks / 600) * retained));
+  a.awake = a.burstDuration;
+  a.aw = 0;
+  a.boost = Math.min(a.def.boost_max, a.boost + Math.round(a.def.boost_max * boost));
+}
+
+export function burstGaugeFraction(a) {
+  return a.awake ? (a.burstMeter ?? 1) * a.awake / (a.burstDuration || a.def.awaken_duration_ticks) : a.aw / a.def.awaken_max;
+}
 
 // Keep sub-percent gains from small beam ticks, using hundredths of a meter point.
 export function gainAwakening(world, fighter, hundredths) {
@@ -135,6 +159,37 @@ const finishers = {
       ["special_melee", {dome_radius_m:13, active_ticks:24, damage:109, down_value:16}],
       ["special_shot", {startup_ticks:9, field_radius_m:8, field_windup:8, beat_interval:21,
         damage:62, down_value:21, distracted_ticks:150, dispirited_ticks:150}],
+    ],
+  },
+  franz_alpha: {
+    name:"苍穹斩轨·暴风终结", range:16, note:"复合枪刃带霸体突进二连斩击，命中后以全纵向追踪的磁轨暴风照射轰穿目标并引爆暴风。",
+    stages:[
+      ["front", {startup_ticks:14, active_ticks:12, super_armor_start_tick:4, super_armor_end_tick:25,
+        damage:72, down_value:16, hitstun_ticks_override:54, confirmNext:true, followHeight:true,
+        travel:{limit:15, exit:-1.1, arc:0, start:1.15, end:.25}}],
+      ["melee_2", {startup_ticks:8, active_ticks:8, damage:78, down_value:18,
+        hitstun_ticks_override:54, confirmNext:true, followHeight:true}],
+      ["special_shot", {variant:"alphaStormDerive", startup_ticks:13, active_ticks:24, recovery_ticks:24,
+        burst_count:1, burst_interval_ticks:0, is_beam:true, is_ashidome:true, fullPitchAim:true,
+        beam_count:1, beam_tracks_target:true, beam_track_ticks:6, aim_commit_tick:9,
+        beam_track_yaw_deg_per_sec:12, beam_track_pitch_deg_per_sec:36, beam_blocked_by_terrain:true,
+        beam_length_m:64, beam_extend_mps:260, beam_radius_m:1.05, beam_tick_interval:4,
+        beam_damage_per_tick:36, damage:140, down_value:18, damage_correction_per_hit_pct:10,
+        shockwave_at:"impact", impactFx:"stormBlast", shockwave_radius_m:3.5, shockwave_damage:36,
+        shockwave_down_value:25, visual_color:[.35,.92,1,1], red_lock_range_m:44}],
+    ],
+  },
+  aa_zeus: {
+    name:"天霆裁决·全炮门照射", range:48, note:"以霸体推出双掌天霆光球封锁走位，随即双腕与胸口五门炮口同时展开霸体全炮门雷照，将沿线目标一举击溃。",
+    stages:[
+      ["charge_shot", {startup_ticks:14, active_ticks:6, recovery_ticks:12,
+        super_armor_start_tick:4, super_armor_end_tick:20,
+        damage:52, down_value:16, damage_correction_per_hit_pct:12,
+        hitstun_ticks_override:52, red_lock_range_m:48}],
+      ["special_shot", {startup_ticks:18, active_ticks:44, recovery_ticks:26, aim_commit_tick:14,
+        super_armor_start_tick:0, super_armor_end_tick:62,
+        beam_length_m:62, beam_damage_per_tick:38, down_value:10,
+        damage_correction_per_hit_pct:8, red_lock_range_m:50}],
     ],
   },
   dingirsu: {

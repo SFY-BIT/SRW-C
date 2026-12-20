@@ -1,9 +1,8 @@
 {
-  "character_id": "dingirsu",
   "schemaVersion": 1,
   "cost": 2500,
-  "hp_max": 560,
-  "boost_max": 250,
+  "hp_max": 660,
+  "boost_max": 242,
   "move_speed_ground": 5.5,
   "move_speed_air": 6.1,
   "awaken_type": "assault",
@@ -30,6 +29,7 @@
     1
   ],
   "mecha": {},
+  "character_id": "dingirsu",
   "aiProfile": {
     "gun": [
       "*",
@@ -90,11 +90,11 @@
       "move_id": "main_shot",
       "animation_name": "main_shot",
       "authoredTiming": true,
-      "startup_ticks": 12,
+      "startup_ticks": 14,
       "active_ticks": 5,
       "recovery_ticks": 20,
-      "cancel_window_start": 14,
-      "cancel_window_end": 34,
+      "cancel_window_start": 18,
+      "cancel_window_end": 36,
       "cancel_routes": [
         "sub_shot",
         "special_shot"

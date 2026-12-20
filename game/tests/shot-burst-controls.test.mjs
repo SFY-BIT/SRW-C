@@ -36,14 +36,18 @@ test("burst selection is per seat even with four copies of one fighter",()=>{
 });
 for(const id of Object.keys(data.roster)) test(id+" S accepts early primary taps while respecting available emitters",()=>{
   const {tick,a,releases,fires}=trial(id);
+  let recovered=0,prev=a.ammo.main_shot.n;
   for(let i=0;i<65;i++) {
     if([0,6,12].includes(i))tick("KeyJ");
     else tick("-KeyJ");
+    const cur=a.ammo.main_shot.n;
+    if(cur>prev) recovered+=cur-prev;
+    prev=cur;
   }
   // White Breath shares a two-round magazine with the flight form.
   const count=["chloe","yukishiro_18"].includes(id) ? 2 : 3;
   assert.deepEqual(releases,Array(count).fill("main_shot"));
-  assert.equal(a.ammo.main_shot.n,a.kit.main_shot.ammo_max-count);
+  assert.equal(a.ammo.main_shot.n,a.kit.main_shot.ammo_max-count+recovered);
   if(id==="franz_alpha")assert.deepEqual(fires,[11,27,43]);
 });
 test("S swaps slots on a single early edge without BD, even sub into sub",()=>{
@@ -57,7 +61,7 @@ test("S swaps slots on a single early edge without BD, even sub into sub",()=>{
 test("S keeps charge on hold, never creates rounds, and drops pending shots at burst end",()=>{
   const hold=trial();
   hold.tick("KeyJ");
-  for(let i=0;i<35;i++)hold.tick();
+  for(let i=0;i<46;i++)hold.tick();
   hold.tick("-KeyJ");
   for(let i=0;i<22;i++)hold.tick();
   assert.deepEqual(hold.releases,["main_shot","charge_shot"]);

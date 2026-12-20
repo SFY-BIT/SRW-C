@@ -10,6 +10,7 @@ export function franzAlphaChargeShot() {
     variant: "alphaQuickSnipe",
     name: "磁轨·速狙",
     is_ashidome: true,
+    charge_ticks: 90,
     startup_ticks: 14,
     active_ticks: 2,
     recovery_ticks: 21,
@@ -28,6 +29,6 @@ export function franzAlphaChargeShot() {
     homing_pitch_rate_rad_per_sec: 1.05,
     homing_end_ticks: 28,
     homing_max_angle_rad: 0.38,
-    note: "长按主射蓄满后松开，足止并从独立枪口射出高诱导高速磁轨速狙，命中即强制倒地。",
+    note: "长按主射 1.5 秒蓄满后松开，足止并从独立枪口射出高诱导高速磁轨速狙，命中即强制倒地。",
   });
 }

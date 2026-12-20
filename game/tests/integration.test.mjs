@@ -30,7 +30,7 @@ function trial(id,key,frames=180) {
   return {fire,damage:hp-b.hp,glide,actor:a};
 }
 test("SRW-C reference shots remain unchanged at ten metres",()=>{
-  for(const [id,frame,hp] of [["franz_alpha",11,65],["aa_zeus",11,75],["dingirsu",14,66]]){
+  for(const [id,frame,hp] of [["franz_alpha",11,70],["aa_zeus",11,75],["dingirsu",14,66]]){
     const {fire,damage}=trial(id,"main_shot");
     assert.deepEqual(fire,[frame]);
     assert.equal(damage,hp);
@@ -38,6 +38,32 @@ test("SRW-C reference shots remain unchanged at ten metres",()=>{
   assert.equal(trial("franz_alpha","special_melee").fire.length,4);
   assert.equal(trial("aa_zeus","special_melee").fire.length,6);
   assert.equal(trial("dingirsu","special_shot").damage,86);
+});
+test("Official 08275d5 numeric alignment for 3 SRW-C units and combat rules",()=>{
+  assert.equal(data.roster.franz_alpha.hp_max,640);
+  assert.equal(data.roster.franz_alpha.boost_max,245);
+  assert.equal(data.roster.franz_alpha.moves.charge_shot.charge_ticks,90);
+  assert.equal(data.roster.franz_alpha.moves.melee_2.damage,66);
+  assert.equal(data.roster.franz_alpha.ultimate.ultimateName,"苍穹斩轨·暴风终结");
+  assert.ok(data.roster.franz_alpha.ultimate.nextStage?.nextStage);
+  assert.equal(data.roster.aa_zeus.hp_max,700);
+  assert.equal(data.roster.aa_zeus.boost_max,286);
+  assert.equal(data.roster.aa_zeus.move_speed_air,6.35);
+  assert.equal(data.roster.aa_zeus.red_lock_range_m,38);
+  assert.equal(data.roster.aa_zeus.moves.main_shot.damage_correction_per_hit_pct,30);
+  assert.equal(data.roster.aa_zeus.moves.charge_shot.charge_ticks,120);
+  assert.equal(data.roster.aa_zeus.moves.special_melee.damage,62);
+  assert.equal(data.roster.aa_zeus.moves.special_melee.cancel_derive.melee.damage,155);
+  assert.equal(data.roster.aa_zeus.moves.special_melee.cancel_derive.main_shot.damage_correction_per_hit_pct,20);
+  assert.equal(data.roster.aa_zeus.ultimate.ultimateName,"天霆裁决·全炮门照射");
+  assert.ok(data.roster.aa_zeus.ultimate.nextStage);
+  assert.equal(data.roster.dingirsu.hp_max,660);
+  assert.equal(data.roster.dingirsu.boost_max,242);
+  // Green-lock ranged shot deals 80% damage (70 * 0.8 = 56).
+  const far=new Match(data,["franz_alpha","sylvie"],{radius:150,P1Spawn:[0,0,0],EnemySpawn:[0,0,-45]});
+  const [a,b]=far.f, before=b.hp;
+  for(let i=0;i<150;i++) far.tick([i===0?{press:["main_shot"]}:{},{}]);
+  assert.equal(before-b.hp,56);
 });
 test("official formations, elemental projectiles and ice glide",()=>{
   for(const [key,n] of [["sub_shot",4],["special_shot",6],["special_melee",3]]){

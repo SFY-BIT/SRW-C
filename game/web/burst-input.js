@@ -1,7 +1,7 @@
 // The portrait stops the combat clock. Stick flicks and button edges still use
 // physical 60 Hz timestamps, independently for each occupied seat.
 import {boostTapWindow} from "./combo-chords.js";
-import {directionGesture,markStickNeutral} from "./locomotion.js";
+import {consumeNeutral,directionGesture,markStickNeutral} from "./locomotion.js";
 
 function shiftStick(stick,delta){
   if (!stick) return null;
@@ -32,6 +32,7 @@ export class BurstInput {
       this.move=null;
     }
     for(const tap of input.directionTaps || []) {
+      if(consumeNeutral(this.lastStick,tap,time))continue;
       const key=directionGesture(this.lastStick,tap,time);
       if (key) this.move={key,x:tap.x,z:tap.z};
       this.lastStick=key ? null : {id:tap.id,frame:time};

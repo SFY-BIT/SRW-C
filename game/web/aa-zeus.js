@@ -8,7 +8,7 @@ import {
 
 // 天霆号阿宙斯（Divine Arsenal AA-ZEUS · Sky Thunder）作者源。
 // 官包 moves.json 由本模块序列化生成；这里只放「定义 + 行为导出」。
-// 觉醒技（四发照射 + 暴风 + 霸体）走 web/awakening.js 的 finishers 表，接线阶段补。
+// 觉醒技「天霆裁决·全炮门照射」在 web/awakening.js 的 finishers 表定义。
 
 const purpleBeam = [0.80, 0.44, 1.0, 1.0];
 const violetOrb = [0.70, 0.38, 1.0, 1.0];
@@ -194,6 +194,7 @@ function flashBeam() {
     recovery_ticks: 18,
     damage: 75,
     down_value: 32,
+    damage_correction_per_hit_pct: 20,
     stun_kind: "bounce",
     hitstun_ticks_override: 32,
     red_lock_range_m: 40,
@@ -259,10 +260,13 @@ export function aaZeusDefinition() {
     isMecha: true,
     cost: 3000,
     hp_max: 700,
+    boost_max: 286,
+    move_speed_ground: 5.7,
+    move_speed_air: 6.35,
     awaken_type: "blast",
     awaken_max: 100,
     awaken_duration_ticks: 600,
-    red_lock_range_m: 40,
+    red_lock_range_m: 38,
     red_lock_melee_range_m: 36,
     visual_color: purpleBeam,
     npr_rim_color: [0.62, 0.50, 1.0, 1.0],
@@ -275,6 +279,7 @@ export function aaZeusDefinition() {
         recovery_ticks: 18,
         cooldown_ticks: 10,
         damage: 75,
+        damage_correction_per_hit_pct: 30,
         down_value: 34,
         hitstun_ticks_override: 52,
         ammo_max: 6,
@@ -286,7 +291,7 @@ export function aaZeusDefinition() {
         projectile_visual_style: "zeus_bolt_purple",
         // 右手步枪：开火帧实测 MuzzleRightHand 为侧 -0.13 / 高 1.30 / 前 0.76。
         muzzle_port: { side: -0.13, height: 1.30, reach: 0.76 },
-        red_lock_range_m: 40,
+        red_lock_range_m: 38,
         homing_turn_rate_rad_per_sec: 1.25,
         homing_pitch_rate_rad_per_sec: 0.85,
         homing_end_ticks: 28,
@@ -302,6 +307,7 @@ export function aaZeusDefinition() {
         name: "天霆光球",
         is_ashidome: true,
         noStepCancel: true,
+        charge_ticks: 120,
         startup_ticks: 13,
         active_ticks: 6,
         recovery_ticks: 18,
@@ -335,7 +341,7 @@ export function aaZeusDefinition() {
         homing_max_angle_rad: 0.42,
         visual_color: violetOrb,
         cancel_routes: [],
-        note: "长按主射蓄满后双掌同时推出两颗紫色大光球：低速大判定，两颗都命中强制倒地。",
+        note: "长按主射 2 秒蓄满后双掌同时推出两颗紫色大光球：低速大判定，两颗都命中强制倒地。",
       }),
 
       sub_shot: defineShot("sub_shot", {

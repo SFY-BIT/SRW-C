@@ -30,17 +30,17 @@ function duel(comboChords=true) {
 }
 
 for (const combo of [true,false]) {
-  for (const duration of [59,60]) {
+  for (const duration of [89,90]) {
     test(`Alpha keyboard hold ${duration}F, chords=${combo}, normal release and immediate re-press`,()=>{
       for (const again of [false,true]) {
         const {a,tick,wait,fires} = duel(combo);
         tick("KeyJ");
         wait(duration-1);
         tick("-KeyJ",...again ? ["KeyJ"] : []);
-        assert.equal(a.charge,again ? 1 : 0);
+        assert.ok(Math.abs(a.charge-(again ? a.chargePerTick : 0))<1e-9);
         wait(18);
         const expected = ["main_shot"];
-        if (duration===60) expected.push("charge_shot");
+        if (duration===90) expected.push("charge_shot");
         else if (again) expected.push("main_shot");
         assert.deepEqual(fires,expected);
       }
@@ -52,12 +52,12 @@ test("Alpha touch re-press starts a fresh hold and releases the completed CS",()
   const {a,keys,tick,wait} = duel();
   keys.touchDown("main_shot",1);
   tick();
-  wait(59);
+  wait(89);
   keys.touchUp("main_shot",1);
   keys.touchDown("main_shot",2);
   tick();
   assert.equal(a.move?.move_id,"charge_shot");
-  assert.equal(a.charge,1);
+  assert.ok(Math.abs(a.charge-a.chargePerTick)<1e-9);
 });
 
 test("Alpha A+C upgrades through +2, then jump leaves charge intact",()=>{
@@ -69,7 +69,7 @@ test("Alpha A+C upgrades through +2, then jump leaves charge intact",()=>{
     }
     tick(...delay ? ["Space"] : ["KeyJ","Space"]);
     assert.equal(a.move?.move_id,delay<=2 ? "special_shot" : "main_shot");
-    assert.equal(a.charge,delay<=2 ? 0 : 4);
+    assert.ok(Math.abs(a.charge-(delay<=2 ? 0 : 4*a.chargePerTick))<1e-9);
   }
 });
 
@@ -77,7 +77,7 @@ test("A second trigger carrying the hold prevents an accidental CS release",()=>
   const {a,keys,tick,wait} = duel();
   tick("KeyJ");
   keys.touchDown("main_shot",1);
-  wait(59);
+  wait(89);
   assert.equal(tick("-KeyJ","KeyJ").releaseShot,false);
   assert.equal(a.charge,60);
   keys.touchUp("main_shot",1);

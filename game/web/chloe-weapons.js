@@ -95,7 +95,7 @@ export function launchParts(w,a,b,m,getAim) {
     if(!(mask & (1<<i))) continue;
     const pos=clippedPoint(w,origin,socket(a,i));
     const dir=relay ? getAim(a,b,m,pos).dir : bearing.clone();
-    const s={type:"limb", primaryContact:relay && a.move===m ? a.primaryContact : null, a,b,m,pos,dir,locked,lastAim:lastAim.clone(),volley,coverTicks:volley.coverTicks,
+    const s={type:"limb", damageScale:a.greenShot ? .8 : 1, primaryContact:relay && a.move===m ? a.primaryContact : null, a,b,m,pos,dir,locked,lastAim:lastAim.clone(),volley,coverTicks:volley.coverTicks,
       mask:!split && i>=2 ? wholeLeg(i) : 1<<i, bearing:bearing.clone(),
       targetEpoch:b.trackEpoch, index:i, age:0, fired:0,
       phase:relay ? "strike" : split ? "orbit" : "sight"};
@@ -381,7 +381,7 @@ export function advancePart(w,s,fireBolt) {
       contact=enemy; surface=touch; nearest=entry;
     }
     pos.copy(start).addScaledVector(dir,Math.min(clear,nearest));
-    if(contact && w.hit(a,contact,m,"shot",dir,1,surface)) {
+    if(contact && w.hit(a,contact,m,"shot",dir,s.damageScale ?? 1,surface)) {
       if(s.primaryContact && a.team!==contact.team) s.primaryContact.target=contact;
       w.emit("projectileImpact",a,{pos:surface,radius:s.radius,color:m.visual_color});
     }

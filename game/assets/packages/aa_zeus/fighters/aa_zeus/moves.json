@@ -1,15 +1,14 @@
 {
-  "character_id": "aa_zeus",
   "schemaVersion": 1,
   "cost": 3000,
   "hp_max": 700,
   "boost_max": 286,
   "move_speed_ground": 5.7,
-  "move_speed_air": 6.4,
+  "move_speed_air": 6.35,
   "awaken_type": "blast",
   "awaken_max": 100,
   "awaken_duration_ticks": 600,
-  "red_lock_range_m": 40,
+  "red_lock_range_m": 38,
   "red_lock_melee_range_m": 36,
   "visual_color": [
     0.8,
@@ -30,6 +29,7 @@
     1
   ],
   "mecha": {},
+  "character_id": "aa_zeus",
   "aiProfile": {
     "gun": [
       "*",
@@ -95,7 +95,7 @@
       "projectile_accel_mps2": 0,
       "projectile_range_m": 60,
       "projectile_radius_m": 0.38,
-      "red_lock_range_m": 40,
+      "red_lock_range_m": 38,
       "homing_turn_rate_rad_per_sec": 1.25,
       "homing_pitch_rate_rad_per_sec": 0.85,
       "homing_start_ticks": 0,
@@ -103,7 +103,7 @@
       "homing_max_angle_rad": 0.34,
       "damage": 75,
       "down_value": 34,
-      "damage_correction_per_hit_pct": 20,
+      "damage_correction_per_hit_pct": 30,
       "hitstun_ticks_override": 52,
       "ammo_max": 6,
       "ammo_recover_ticks": 155,
@@ -196,10 +196,11 @@
       ],
       "name": "天霆光球",
       "noStepCancel": true,
+      "charge_ticks": 120,
       "launch_speed": 4.2,
       "knockback_speed_mps": 16,
       "projectile_visual_style": "zeus_orb",
-      "note": "长按主射蓄满后双掌同时推出两颗紫色大光球：低速大判定，两颗都命中强制倒地。"
+      "note": "长按主射 2 秒蓄满后双掌同时推出两颗紫色大光球：低速大判定，两颗都命中强制倒地。"
     },
     "sub_shot": {
       "move_id": "sub_shot",
@@ -503,10 +504,10 @@
       "homing_start_ticks": 0,
       "homing_end_ticks": 22,
       "homing_max_angle_rad": 0.26,
+      "stun_kind": "bounce",
+      "stagger_value": 50,
       "damage": 62,
       "down_value": 20,
-      "stagger_value": 50,
-      "stun_kind": "bounce",
       "damage_correction_per_hit_pct": 12,
       "hitstun_ticks_override": 44,
       "ammo_max": 1,
@@ -608,6 +609,7 @@
           "recovery_ticks": 18,
           "damage": 75,
           "down_value": 32,
+          "damage_correction_per_hit_pct": 20,
           "stun_kind": "bounce",
           "hitstun_ticks_override": 32,
           "red_lock_range_m": 40,

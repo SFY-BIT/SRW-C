@@ -39,7 +39,6 @@ export function installCore({edits,web,json,edit}){
       a.pos.y=Math.max(a.pos.y,this.terrain.groundHeight(a.pos.x,a.pos.z));`);
       src=src.replace("if (--a.dead === 0) {","if (--a.dead === 0) {\n        this.beforeRespawn(a);");
       src=src.replace("a.spawnGuard = 120;", "a.spawnGuard = this.relay ? 48 : 120;");
-      src=src.replace("Math.max(1, victim.def.hp_max)", "Math.max(1, victim.def.baseHull ?? victim.def.hp_max)");
       src=src.replace("    advanceWeapons(this);","    advanceWeapons(this);\n    this.resolvingContacts=false;");
     }
     if(file==="locomotion.js"){
@@ -97,7 +96,6 @@ import {resetMovement as srwReset} from "./srw/locomotion.js";`);
     this.castSerial=(this.castSerial??0)+1;
     return super.startMove(...args);
   }
-  get chargePerTick(){return 1;}
   get meleeChargeMove(){return this.form && this.def.mechaMeleeChargeMove || this.def.meleeChargeMove;}
   resetSortieSkills(){
     DisplayState.prototype.resetSortieSkills.call(this);
