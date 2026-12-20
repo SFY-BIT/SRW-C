@@ -1,6 +1,25 @@
-# SRW-C · 22 机移植演示
+# AuroraCircuit 最新版接入 SRW-C 战斗底层
 
-本分支保留 SRW-C 的输入、混合 BD、武装取消、受击、按席位选觉醒和机体扩展接口，接入 SwordElucidator《极光回路》2026.12.20.6 的豆包、荧、雪代（大）。原有 19 台与新增 3 台共用一套战斗模拟。
+本分支给官方维护者演示如何在 [AuroraCircuit 2026.12.20.6](https://github.com/SwordElucidator/AuroraCircuit/tree/08275d52e64ee371283e2ac5d697920106a09c8f) 里使用 SRW-C 的混合 BD、Step、惯性移动、武装派生和三台新机体。保留官方菜单、地图、输入与新模式。
+
+**[下载合并覆盖包（24.8 MB）](https://raw.githubusercontent.com/SFY-BIT/SRW-C/demo/upstream-srw-core/docs/upstream/SRW-C-08275d5.zip)** · [三方差异与移植步骤](docs/UPSTREAM_MERGE.md) · [查看源码补丁](docs/upstream/engine.patch) · [逐文件对照](docs/upstream/matrix.csv)
+
+1. 准备官方 `08275d5` 的干净副本，确保已用 Git LFS 拉取资源。将覆盖包解压到与官方 `package.json` 同级的目录，允许合并同名目录。包内含三台机体资源，仍需官方本体。
+2. 在该副本中用 Node.js 24 依次运行 `npm ci`、`node verify-sfy.mjs`、`npm start`，打开 [本地游戏](http://127.0.0.1:4174/)。
+3. 进入「单人对战 → SRW-C · 三机演示」。可选 [阿尔法对豆包](docs/upstream/alpha.png)、[阿宙斯对荧](docs/upstream/zeus.png)、[丁吉尔苏对雪代（大）](docs/upstream/dingirsu.png)。
+
+有 SFY 机体参战时，竞技对局双方默认切换到 SRW-C 通用移动。纯官方阵容和生存模式沿用官方移动。判伤、觉醒和部分特殊动作仍由官方处理，完整差异见移植说明。
+
+![在官方星棱天文台实战，阿尔法对豆包](docs/upstream/alpha.png)
+
+---
+
+## 另一个方向 · 在 SRW-C 中接入官方三机
+
+以下为仓库自带的反向示范。直接在本仓库运行旧启动命令会打开这个版本。要体验上面的官方底板演示，请在应用覆盖包后的官方目录启动。
+
+
+反向示范保留 SRW-C 的输入、混合 BD、武装取消、受击、按席位选觉醒和机体扩展接口，接入 SwordElucidator《极光回路》2026.12.20.6 的豆包、荧、雪代（大）。原有 19 台与新增 3 台共用一套战斗模拟。
 
 [下载本分支源码](https://github.com/SFY-BIT/SRW-C/archive/refs/heads/integration/sfy-official-20261220.zip) · [给原项目维护者的移植说明](docs/SFY_INTEGRATION.md) · [查看与 main 的差异](https://github.com/SFY-BIT/SRW-C/compare/main...integration/sfy-official-20261220)
 

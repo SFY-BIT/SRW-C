@@ -1,0 +1,45 @@
+import {readFileSync} from "node:fs";
+import assert from "node:assert/strict";
+import {prepare,Match} from "./web/combat.js";
+import {loadOfficialPackages} from "./web/fighter-packages.js";
+import {stagesIn} from "./web/stage-packages.js";
+import {SurvivalMatch,survivalRules} from "./web/survival/match.js";
+import {enterRelayPilot} from "./web/relay.js";
+const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url)));
+const pkgs=await loadOfficialPackages(async p=>read(p));
+const d=prepare({defaults:read("assets/game-data.json").defaults,stages:stagesIn(pkgs),roster:Object.fromEntries(pkgs.flatMap(p=>p.entries.map(e=>[e.id,e.definition])))},{legacyRoster:false});
+assert.equal(Object.keys(d.roster).length,22);
+assert.equal(Object.keys(d.stages).length,10);
+const ids=["franz_alpha","aa_zeus","dingirsu"];
+const ground={radius:120,P1Spawn:[0,0,0],EnemySpawn:[0,0,-10]};
+function trial(id,key){
+ const m=new Match(d,[id,"sylvie"],ground);
+ const [a,b]=m.f,hp=b.hp,fire=[];
+ for(let i=-120;i<180;i++){
+   m.tick([i===0?{pressToFire:true,press:[key],held:{[key]:true}}:{},{}]);
+   for(const e of m.events)if(e.type==="fire"&&e.a===a)fire.push(i+1);
+   assert.ok(Number.isFinite(a.pos.length()+a.hp+a.boost+b.hp));
+ }
+ console.log(id,key,fire,hp-b.hp);
+ return {fire,damage:hp-b.hp};
+}
+for(const [i,id] of ids.entries())assert.deepEqual(trial(id,"main_shot"),{fire:[[11,11,14][i]],damage:[65,75,66][i]});
+assert.deepEqual(trial(ids[0],"special_melee").fire,[12,19,26,33]);
+assert.deepEqual(trial(ids[1],"special_melee").fire,[11,15,19,23,27,31]);
+assert.equal(trial(ids[2],"special_shot").damage,86);
+assert.equal(new Match(d,["dual_k","sylvie"],ground).f[0].srwMotion,false);
+const m=new Match(d,["dual_k","franz_alpha"],{...ground,EnemySpawn:[0,0,-30]});
+assert.ok(m.f.every(a=>a.srwMotion));
+for(let i=-120;i<30;i++)m.tick([i<0?{}:i===0?{press:["boost"],held:{boost:true},x:1}:{x:1},{}]);
+assert.equal(m.f[0].mobility,"bd");
+assert.equal(m.f[0].pos.x.toFixed(2),"10.78");
+console.log("30F BD",m.f[0].pos.x);
+const relay=new Match(d,[ids[0],"doubao"],d.stages.prism_relay,{},null,[ids,["doubao","gi_lumine","yukishiro_18"]]);
+for(let i=0;i<3;i++)assert.ok(enterRelayPilot(relay,relay.f[0],true));
+assert.equal(relay.f[0].def.character_id,ids[0]);
+for(const id of ids){
+ const w=new SurvivalMatch(survivalRules(d),42,id);
+ for(let i=0;i<180;i++)w.step();
+ console.log("survival",id,w.f.length,w.frame);
+ assert.ok(w.f.every(a=>!a.srwMotion && Number.isFinite(a.hp+a.pos.length())));
+}

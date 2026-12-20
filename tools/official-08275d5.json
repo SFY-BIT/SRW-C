@@ -1,0 +1,15 @@
+{
+  "web/fighter-metadata.js": "be2ab1e28adb15c914a072c0a0e7b8601c5fbfbf9c2f94b88af74a08790d4f1e",
+  "web/armament-hud.js": "7a196b85ba9c8f5f0c14397aa32562455bd377ae708d56c98c5c8423c5643559",
+  "web/locomotion.js": "360189c1b1b00cbd536f118a2aecb1586bc59df4063272b0dc13db581b48633d",
+  "web/combat.js": "f87cb63f65d5dfef700a4a8d3f35e7de2b7a7a832f62065fe15a98152f0df2ef",
+  "web/relay.js": "bfaad75bcfc24887d4a4ef386d4e4c4688c9d96c1e0dd243b2ddc87128fb3867",
+  "web/weapons.js": "a822282c1c18cd937d6e4b5c35dab62637079f7f392372d1f96edba6ee6fc754",
+  "web/choreography.js": "def4c7fe0c40f38220addd2149112af1f848f104982bce46ef8b7c76eec843a5",
+  "web/skill-choreography.js": "c428d70c12bb89914120ce97b97ecb66834bc44524e1b69ce49c250ce31b9530",
+  "web/move-style.js": "cd8b36c4f5fc13fc1529eea200f45bb470ce9d38af809b7fb25bdc9203623593",
+  "web/view.js": "586e83b02819e094dba3ada76321c819f2ac7704d17c1090716fa218bac0f06e",
+  "web/held-gear.js": "4855509ac565c050d9466fa9258cf6da86cad6567a42bf0657d4e6893e07a917",
+  "web/main.js": "0dab91e1cb35b2bd11934e8e9037a03e19f7e3615184076607689f5d583b2aab",
+  "assets/packages/catalog.json": "7774d69fa7abdc221ef45b52e248127c3f3c0901656a0d00aa63cfed3c962375"
+}

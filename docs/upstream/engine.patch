@@ -1,0 +1,2547 @@
+diff --git a/assets/packages/catalog.json b/assets/packages/catalog.json
+index 131b17c..efd5bee 100644
+--- a/assets/packages/catalog.json
++++ b/assets/packages/catalog.json
+@@ -2,6 +2,7 @@
+   "packages": [
+     "base",
+     "arknights",
+-    "ai_girls"
++    "ai_girls",
++    "sfy"
+   ]
+ }
+diff --git b/verify-sfy.mjs b/verify-sfy.mjs
+new file mode 100644
+index 0000000..fcae6a9
+--- /dev/null
++++ b/verify-sfy.mjs
+@@ -0,0 +1,45 @@
++import {readFileSync} from "node:fs";
++import assert from "node:assert/strict";
++import {prepare,Match} from "./web/combat.js";
++import {loadOfficialPackages} from "./web/fighter-packages.js";
++import {stagesIn} from "./web/stage-packages.js";
++import {SurvivalMatch,survivalRules} from "./web/survival/match.js";
++import {enterRelayPilot} from "./web/relay.js";
++const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url)));
++const pkgs=await loadOfficialPackages(async p=>read(p));
++const d=prepare({defaults:read("assets/game-data.json").defaults,stages:stagesIn(pkgs),roster:Object.fromEntries(pkgs.flatMap(p=>p.entries.map(e=>[e.id,e.definition])))},{legacyRoster:false});
++assert.equal(Object.keys(d.roster).length,22);
++assert.equal(Object.keys(d.stages).length,10);
++const ids=["franz_alpha","aa_zeus","dingirsu"];
++const ground={radius:120,P1Spawn:[0,0,0],EnemySpawn:[0,0,-10]};
++function trial(id,key){
++ const m=new Match(d,[id,"sylvie"],ground);
++ const [a,b]=m.f,hp=b.hp,fire=[];
++ for(let i=-120;i<180;i++){
++   m.tick([i===0?{pressToFire:true,press:[key],held:{[key]:true}}:{},{}]);
++   for(const e of m.events)if(e.type==="fire"&&e.a===a)fire.push(i+1);
++   assert.ok(Number.isFinite(a.pos.length()+a.hp+a.boost+b.hp));
++ }
++ console.log(id,key,fire,hp-b.hp);
++ return {fire,damage:hp-b.hp};
++}
++for(const [i,id] of ids.entries())assert.deepEqual(trial(id,"main_shot"),{fire:[[11,11,14][i]],damage:[65,75,66][i]});
++assert.deepEqual(trial(ids[0],"special_melee").fire,[12,19,26,33]);
++assert.deepEqual(trial(ids[1],"special_melee").fire,[11,15,19,23,27,31]);
++assert.equal(trial(ids[2],"special_shot").damage,86);
++assert.equal(new Match(d,["dual_k","sylvie"],ground).f[0].srwMotion,false);
++const m=new Match(d,["dual_k","franz_alpha"],{...ground,EnemySpawn:[0,0,-30]});
++assert.ok(m.f.every(a=>a.srwMotion));
++for(let i=-120;i<30;i++)m.tick([i<0?{}:i===0?{press:["boost"],held:{boost:true},x:1}:{x:1},{}]);
++assert.equal(m.f[0].mobility,"bd");
++assert.equal(m.f[0].pos.x.toFixed(2),"10.78");
++console.log("30F BD",m.f[0].pos.x);
++const relay=new Match(d,[ids[0],"doubao"],d.stages.prism_relay,{},null,[ids,["doubao","gi_lumine","yukishiro_18"]]);
++for(let i=0;i<3;i++)assert.ok(enterRelayPilot(relay,relay.f[0],true));
++assert.equal(relay.f[0].def.character_id,ids[0]);
++for(const id of ids){
++ const w=new SurvivalMatch(survivalRules(d),42,id);
++ for(let i=0;i<180;i++)w.step();
++ console.log("survival",id,w.f.length,w.frame);
++ assert.ok(w.f.every(a=>!a.srwMotion && Number.isFinite(a.hp+a.pos.length())));
++}
+diff --git a/web/armament-hud.js b/web/armament-hud.js
+index e1f46fa..614571b 100644
+--- a/web/armament-hud.js
++++ b/web/armament-hud.js
+@@ -13,6 +13,9 @@ import { skillIconUrl, preloadSkillIcons } from "./ui-skin.js";
+ export function skillRows(id, alternate = false) {
+   id=fighterMetadata[id]?.armament ?? id;
+   const moveNames = {
++    franz_alpha: ["复合枪刃", "磁轨·速狙", "磁轨步枪", "强袭磁轨", "复合剑连斩", "后撤连射"],
++    aa_zeus: ["雷光步枪", "天霆光球", "肩部浮游炮", "双腕雷照", "雷光拳脚", "雷光突击"],
++    dingirsu: ["宵星震波", "奏鸣解放", "灵视射线", "冥府裂矛", "宵星连刺", "圣盾突进"],
+     frostwing:["白息","冰柱贯穿","霜弦·牵回","燕返·空滑","单剑五连","弧月返刃"],
+     frostblade:["白息","冰柱贯穿","霜弦·牵回","迟雪轮","单剑三连","弧月返刃"],
+     skate:["碎冰针","冰柱贯穿","留冰换步","回转雪轮","单剑三连","弧月返刃"],
+@@ -66,6 +69,9 @@ export function skillRows(id, alternate = false) {
+     pyro_f: ["冰刃双弹", "冰链锁", "雪雾步", "霜华雪轮", "雪舞三段", "瞬霜闪袭"],
+   };
+   const combo = {
++    franz_alpha: ["突斩", "回刃横斩", "重劈断击"],
++    aa_zeus: ["雷光直拳", "雷光摆拳", "雷光重踢"],
++    dingirsu: ["人马长枪突刺", "骑枪乱舞", "宵星破阵刺"],
+     frostwing:["切冰","横断","落月"],
+     frostblade:["切冰","横断","落月"],
+     skate:["切冰","换足横切","冰弧落剑"],
+diff --git a/web/choreography.js b/web/choreography.js
+index cfc797e..5be7533 100644
+--- a/web/choreography.js
++++ b/web/choreography.js
+@@ -118,6 +118,9 @@ const dirs = {
+   guardWrist: [-0.38, -0.18, 0.82],
+ };
+ const standing = {
++  franz_alpha: ["low brace","freeArm loose"],
++  aa_zeus: ["low brace","freeArm loose"],
++  dingirsu: ["low brace","freeArm loose"],
+   doubao:["elbow guide","freeArm guardWrist"],
+   gi_lumine:["elbow chamber","freeArm loose"],
+   ak_amiya:["elbow guide","freeArm loose"],
+@@ -141,6 +144,9 @@ const standing = {
+ // Width and lead are offsets in leg-length units. Run pitch and airborne bank
+ // describe weight and posture without changing acceleration or turn authority.
+ const carriage = {
++  franz_alpha:   {glideKnee:-.15,glideHeel:.12, width:.15, lead:.15,  pitch:.065, waist:.16,     bank:.95, carry:.34, free:.22 },
++  aa_zeus:       {glideKnee:-.15,glideHeel:.12, width:.17, lead:.12,  pitch:.075, waist:.14,     bank:.88, carry:.40, free:.30 },
++  dingirsu:      {glideKnee:-.15,glideHeel:.12, width:.16, lead:.13,  pitch:.055, waist:.15,     bank:.78, carry:.32, free:.26 },
+   doubao:{width:.105,lead:.12,pitch:.032,waist:.135,bank:.94,carry:.31,free:.24,glideKnee:.19,glideHeel:.14},
+   gi_lumine:{width:.12,lead:.14,pitch:.065,waist:.14,bank:.96,carry:.35,free:.24,glideKnee:0.20,glideHeel:0.18},
+   ak_amiya:{width:.055,lead:.058,pitch:-.035,waist:.065,bank:.80,carry:.32,free:.24,glideKnee:-0.11,glideHeel:0.14},
+diff --git a/web/combat.js b/web/combat.js
+index d1ab72d..5bf070c 100644
+--- a/web/combat.js
++++ b/web/combat.js
+@@ -1,3 +1,7 @@
++import "./sfy-dingirsu.js";
++import {unitHooks as srwUnit,moveHooks as srwMove} from "./sfy-hooks.js";
++import {prepareCancelDerive as srwDerive} from "./sfy-derive.js";
++const srwRoster=new Set(["franz_alpha","aa_zeus","dingirsu"]);
+ import {sampleBalance} from "./weight-transfer.js";
+ import {frostTouches} from "./frostblade.js";
+ import {frostwingDefinition} from "./frostwing.js";
+@@ -1006,6 +1010,14 @@ export function prepare(data, {legacyRoster = true} = {}) {
+   const variants=[];
+   for (const [id, source] of Object.entries(data.roster)) {
+     if (preparedDefinitions.has(source)) continue;
++    // These three definitions include prepared branches, cadence and finishers.
++    if(srwRoster.has(id)){
++      const def=data.roster[id]=structuredClone(source);
++      if(!def.ultimate?.ultimateName)throw Error("Missing SFY finisher "+id);
++      srwDerive(def.moves);
++      preparedDefinitions.add(def);
++      continue;
++    }
+     if (source.style==="frostwing") {
+       variants.push([id,source]);
+       continue;
+@@ -1307,6 +1319,7 @@ export class Fighter {
+     this.resetSortieSkills();
+   }
+   resetSortieSkills() {
++    srwUnit(this.def).resetUnit?.(this);
+     Object.assign(this,{
+       form:0, formCD:0, baseKit:this.def.moves,
+       mepeTicks:0, rushClones:null, phantomTicks:0, sailRushReadyAt:0,
+@@ -1369,6 +1382,7 @@ export class Fighter {
+     this.hot = false;
+   }
+   available(k, m = this.kit[k], weaponCancel = false) {
++    if(srwUnit(this.def).canUseMove?.(this,m)===false)return false;
+     if (this.move?.supportShot || this.forcedFall) return false;
+     if (k==="charge_melee") return !!this.meleeChargeMove && (!this.meleeChargeMove.triggers_mecha_form_toggle || this.form || !this.formCD) && this.queue.has(k);
+     if (k === "ultimate") return !!(this.awake && !this.ultimateUsed && this.ultimate && !needsDockedParts(this.ultimate,this));
+@@ -1422,6 +1436,7 @@ export class Fighter {
+     this.moveSpent = true;
+   }
+   payMoveCost(m) {
++    srwUnit(this.def).spendUnitMove?.(this,m);
+     if (this.arts) spendArts(this,m);
+     if (m.spiritPulse) this.spiritPulseUsed=true;
+     else if (m.variant==="harmonicaRush") this.sailRushReadyAt=this.time+m.cooldown_ticks;
+@@ -1576,7 +1591,7 @@ export class Fighter {
+         this.queue.get(k)>=this.queue.get("boost")) return false;
+     const followup = this.canFollowUp(k) ? this.move.followup : null;
+     const chargeSlot=k==="charge_melee" || k==="charge_shot";
+-    const move = followup || selected || (k === "ultimate" ? this.ultimate : k==="charge_melee" ? this.meleeChargeMove : k === "melee"
++    const move = followup || (weaponCancel && this.move?.derived?.[k]) || selected || (k === "ultimate" ? this.ultimate : k==="charge_melee" ? this.meleeChargeMove : k === "melee"
+       ? this.meleeFor(meleeDirection(this)) : this.kit[k] && selectSkill(this.kit[k],this,axis));
+     const rifleBranch=!!this.move?.rifleFollowup && move===this.move.rifleFollowup;
+     const deploy = world && !weaponCancel && planJumpDeployment(world,this,move,axis);
+@@ -1761,6 +1776,8 @@ export class Fighter {
+     return () => launch(axis);
+   }
+   startMove(move, axis, opponent, alreadySpent = false, link = null, windup = move.startup_ticks, parent = this.move) {
++    move=srwUnit(this.def).transformMove?.(this,move) ?? move;
++    srwMove(move).beforeStart?.(this,move);
+     if (move.variant==="mepeShieldSweep" && !this.mepeTicks) return false;
+     if (move.spiritPulse && (!this.spiritTicks || this.spiritPulseUsed)) return false;
+     const carryMelee=this.bufferedBranch?.move===move && this.queuedMeleeCast===this.castSerial &&
+@@ -2020,6 +2037,10 @@ export class Match {
+       return a;
+     });
+     this.otherBodies=this.f.map(source=>this.f.filter(body=>body!==source));
++    // Select a single ruleset for all seats, including reserve pilots.
++    // Solo spawn maps rely on upstream jump heights for traversal.
++    const srwMotion=!soloSpawns && (data.srwMotion ?? (lineups?.flat() ?? ids).some(id=>srwRoster.has(id)));
++    for(const pilot of this.relay?.flatMap(team=>team.pilots) ?? this.f) pilot.srwMotion=srwMotion;
+     for (const a of this.f) {
+       a.opponent = this.f[a.slot ^ 1] ?? this.f[0];
+       a.face.copy(a.opponent.pos).sub(a.pos).setY(0).normalize();
+@@ -3343,6 +3364,7 @@ export class Match {
+     const wasAwake = a.awake > 0 && !startedBurst;
+     if (a.cloak === 1) this.emit("veilExit",a);
+     a.time++;
++    srwUnit(a.def).tickUnit?.(this,a);
+     const syncing=a.syncTicks>0;
+     if (syncing) a.syncTicks--;
+     if (a.intervalCooldown) a.intervalCooldown--;
+@@ -4131,6 +4153,7 @@ export class Match {
+           prefix.finishedParent=m;
+         a.weaponRecoveredAt=this.frame;
+         a.move = null;
++        srwMove(m).onEnd?.(this,a,m);
+         if(m.variant==="iceRoll" && !a.ground && !a.hot && !a.forcedFall)
+           enterFrostGlide(this,a,a.launchDir,true);
+       }
+@@ -4230,6 +4253,7 @@ export class Match {
+         }
+         if (a.mobility !== "step" && a.mobility !== "stepBrake") movingState(a);
+         a.land = plantCut ? 0 : landingRecovery(a);
++        srwMove(m).onLand?.(this,a,m);
+         a.landingLength = a.land;
+         // Contact follows input. Include a command blocked on this exact
+         // tick, never an older airborne command still in the ordinary queue.
+diff --git a/web/fighter-metadata.js b/web/fighter-metadata.js
+index 32ba2e7..7972ee0 100644
+--- a/web/fighter-metadata.js
++++ b/web/fighter-metadata.js
+@@ -1,6 +1,9 @@
+ import {developmentFighters} from "./development-fighters.js";
+ 
+ export const fighterMetadata = {
++  franz_alpha:{...{"idle":"meridian","names":["弗朗茨·阿尔法","Franz-Alpha","フランツ・アルファ","프란츠 알파"],"profile":{"title":"Franz-Alpha · 弗朗茨·阿尔法","role":"机动射击"}},palette:{circuit:"#4aa8ff", circuitPaint:"#a8dcff", solidCircuit:.40, accent:"#6ec3ff", shadow:"#141c38", glow:"#3868b0"}},
++  aa_zeus:{...{"idle":"meridian","names":["天霆号阿宙斯","AA-ZEUS","天霆号アゼウス","천정호 아제우스"],"profile":{"title":"AA-ZEUS · 天霆号阿宙斯","role":"重装突击"}},palette:{circuit:"#b48cff", circuitPaint:"#e4d4ff", solidCircuit:.38, accent:"#c79bff", shadow:"#171533", glow:"#5b3fb0"}},
++  dingirsu:{...{"idle":"meridian","names":["丁吉尔苏","Dingirsu","ディンギルス","딩기르수"],"profile":{"title":"Dingirsu · 丁吉尔苏","role":"盾枪压制"}},palette:{circuit:"#f5c84c", circuitPaint:"#ffe89e", solidCircuit:.42, accent:"#b98cff", shadow:"#1a1530", glow:"#c48d28"}},
+   yukishiro_18: {
+     names: ["雪代（大）", "Yukishiro (18)", "雪代（18歳）", "유키시로 (18세)"],
+     palette: {circuit:"#579aff", accent:"#afcaff", shadow:"#151e3a", glow:"#495e9a"},
+diff --git a/web/held-gear.js b/web/held-gear.js
+index 95f1296..dfd3089 100644
+--- a/web/held-gear.js
++++ b/web/held-gear.js
+@@ -492,6 +492,20 @@ function buildLilyGuns(root,gear) {
+   Object.assign(gear,{armour,launcher,shield,scope});
+ }
+ 
++const aimMat = new T.Matrix4(), gripDir = new T.Vector3();
++function orientInGrip(obj, grip, cur, fighterDir) {
++  grip.updateWorldMatrix(true, false);
++  const rootQ = cur.root.getWorldQuaternion(ori);
++  const gripInv = linkSpace.copy(grip.getWorldQuaternion(linkSpace)).invert();
++  const fwd = tip.copy(fighterDir).normalize().applyQuaternion(rootQ).applyQuaternion(gripInv).normalize();
++  const up = linkAxis.set(0, 1, 0).applyQuaternion(rootQ).applyQuaternion(gripInv).normalize();
++  const right = pivot.crossVectors(up, fwd);
++  if (right.lengthSq() < 1e-5) right.set(1, 0, 0);
++  else right.normalize();
++  up.crossVectors(fwd, right).normalize();
++  aimMat.makeBasis(right, up, fwd);
++  obj.quaternion.setFromRotationMatrix(aimMat);
++}
+ export function buildGear(root, model, id) {
+   const tools = [];
+   if(id==="doubao")tools.frogs=attendants(root);
+@@ -506,6 +520,33 @@ export function buildGear(root, model, id) {
+     });
+     return group;
+   };
++  if (id === "franz_alpha") {
++    const gunblade = model.getObjectByName("Alpha_Gunblade");
++    const bladePivot = model.getObjectByName("Alpha_Gunblade_BladePivot");
++    const railgun = model.getObjectByName("Alpha_Railgun");
++    const handGrip = model.getObjectByName("RightPalmGrip");
++    const skirtMount = model.getObjectByName("RearSkirtRailgunMount");
++    const hand = model.getObjectByName("RightHand");
++    const fore = model.getObjectByName("RightForeArm");
++    if (gunblade && railgun && handGrip && skirtMount) {
++      const group = new T.Group();
++      root.add(group);
++      tools.push({
++        kind: "franzAlpha",
++        group,
++        gunblade,
++        bladePivot,
++        railgun,
++        handGrip,
++        skirtMount,
++        hand,
++        fore,
++        rgRestPos: railgun.position.clone(),
++        rgRestQuat: railgun.quaternion.clone(),
++      });
++    }
++    return tools;
++  }
+   if (id === "gi_lumine") {
+     const blade=model.getObjectByName("StarSword");
+     // Both atlas sections meet below .335. Stretch only the exposed gold,
+@@ -778,6 +819,58 @@ export function placeGear(cur, a, prone = 0, orbit) {
+     return;
+   }
+   for (const [index,gear] of cur.gear.entries()) {
++    if (gear.kind === "franzAlpha") {
++      // The railgun is drawn for the heavy shots, the retreat volley and its beam follow-up.
++      const usingRailgun = !a.dead && !a.down && !a.stun &&
++        (["sub_shot", "charge_shot", "special_shot", "special_melee"].includes(m?.move_id) || m?.variant === "alphaStormDerive");
++      // The blade unfolds for melee only: the special melee is a shooting retreat.
++      const swordActive = !a.dead && !a.down && !a.stun && !!m?.move_id?.startsWith("melee");
++      const deployTarget = swordActive ? 1 : 0;
++      if (cur.alphaBladeDeploy === undefined) {
++        cur.alphaBladeDeploy = deployTarget;
++      } else {
++        const rate = swordActive ? 0.22 : 0.16;
++        cur.alphaBladeDeploy += Math.sign(deployTarget - cur.alphaBladeDeploy) * Math.min(rate, Math.abs(deployTarget - cur.alphaBladeDeploy));
++      }
++      if (gear.bladePivot) {
++        const t = cur.alphaBladeDeploy;
++        const e = t * t * (3 - 2 * t);
++        gear.bladePivot.rotation.set(3.04 * (1 - e), 0, 0);
++        gear.bladePivot.position.set(0, 0.044 + 0.020 * e, 0.435);
++        gear.bladePivot.scale.set(0.95 + 0.05 * e, 0.85 + 0.15 * e, 0.62 + 0.38 * e);
++      }
++      const aimPitch = a.lock && a.hasAimPoint
++        ? T.MathUtils.clamp(Math.atan2(a.aimPoint.y - (a.pos.y + 1.05), Math.hypot(a.aimPoint.x - a.pos.x, a.aimPoint.z - a.pos.z)), -0.45, 0.45)
++        : 0;
++      if (usingRailgun) {
++        if (gear.railgun.parent !== gear.handGrip) {
++          gear.handGrip.add(gear.railgun);
++          gear.railgun.position.set(0, 0, 0);
++        }
++        orientInGrip(gear.railgun, gear.handGrip, cur, gripDir.set(0, Math.sin(aimPitch), Math.cos(aimPitch)));
++        gear.gunblade.visible = false;
++      } else {
++        if (gear.railgun.parent !== gear.skirtMount) {
++          gear.skirtMount.add(gear.railgun);
++          gear.railgun.position.copy(gear.rgRestPos);
++          gear.railgun.quaternion.copy(gear.rgRestQuat);
++        }
++        gear.gunblade.visible = true;
++        if (m?.move_id === "main_shot") {
++          orientInGrip(gear.gunblade, gear.handGrip, cur, gripDir.set(0, Math.sin(aimPitch), Math.cos(aimPitch)));
++        } else if (m?.move_id?.startsWith("melee") && gear.hand && gear.fore) {
++          cur.root.getWorldQuaternion(ori).invert();
++          gear.hand.getWorldPosition(gripDir).sub(gear.fore.getWorldPosition(offhand)).normalize().applyQuaternion(ori);
++          gripDir.y += 0.45;
++          orientInGrip(gear.gunblade, gear.handGrip, cur, gripDir);
++        } else {
++          orientInGrip(gear.gunblade, gear.handGrip, cur, gripDir.set(-0.12, -0.18, 0.97));
++        }
++      }
++      gear.railgun.visible = true;
++      continue;
++    }
++
+     const { group, hand, fore, links } = gear;
+     if (gear.lightEdge) gear.ribbon.high=gear.lightEdge.high;
+     const transition = a.poseTransition;
+diff --git a/web/locomotion.js b/web/locomotion.js
+index 9f29cab..8506da8 100644
+--- a/web/locomotion.js
++++ b/web/locomotion.js
+@@ -1,3 +1,6 @@
++import * as srw from "./sfy-motion.js";
++// Official glide, guards and scripted motion retain ownership of their states.
++const useSRW=a=>a.srwMotion && !a.def?.glideKit && !a.forcedFall && !a.move?.supportShot && !a.queue?.has("shield") && ["free","bd","coast","step","stepBrake","inertiaJump","freefall"].includes(a.mobility);
+ // Fixed 60 Hz. Direction taps are screen-relative at input, impulses are world-space.
+ import {glideVelocity} from "./frostwing.js";
+ import {lilySightWeight} from "./lily.js";
+@@ -131,6 +134,7 @@ export function landingBand(a,boost=a.boost) {
+   return a.hot ? "overheat" : boost <= a.def.boost_max*RED_BOOST_FRACTION ? "red" : "normal";
+ }
+ export function landingRecovery(a,boost=a.boost) {
++  if(useSRW(a) && boost===a.boost) return srw.landingRecovery(a);
+   // EXVS2 measurements at 60 Hz: about 26 ticks through orange, 28
+   // in red and 42 in overheat. The HUD marks the final fifth in red.
+   const band=landingBand(a,boost);
+@@ -146,6 +150,7 @@ function retreatFraction(a, direction) {
+   return length ? Math.max(0, (dx * x + dz * z) / length) : 0;
+ }
+ export function boostDashCost(a, direction) {
++  if(useSRW(a)) return srw.boostDashCost(a,direction ?? a.face);
+   const base=baseDashCost(a);
+   const ignition=Math.min(a.def.boost_max, Math.round(base*(economy(a)?.ignition ?? 1)*(1+.14*retreatFraction(a,direction))));
+   if (a.mobility!=="step" || a.stepKind!=="normal" || a.move || a.motionFrame>=STEP_TRAVEL) return ignition;
+@@ -159,6 +164,7 @@ function baseDashCost(a, airborne=!a.ground) {
+   return base + (airborne ? handlingOf(a).ignition ?? 0 : 0);
+ }
+ export function stepCost(a,kind=stepKindFor(a)) {
++  if(useSRW(a)) return srw.stepCost(a);
+   // Quote the same price to the pilot AI and the actual cancel. A rainbow
+   // buys a sharper change of line, including when the opener has missed.
+   const premium=kind==="rainbow" ? 7 : 4;
+@@ -576,6 +582,7 @@ export function waitingMovementGuard(a,at,frame) {
+   return (a.mobility==="bd" || (a.mobility==="coast" && !a.motionFrame)) && frame-at<BD_MIN;
+ }
+ export function mayAttack(a) {
++  if(useSRW(a)) return srw.mayAttack(a);
+   // An inertia jump can change the mobility state before BD startup ends.
+   if (a.time < a.bdAttackReadyAt) return false;
+   switch (a.mobility) {
+@@ -690,6 +697,7 @@ function holdingDash(a) {
+     (a.stickCruise && (hasSteeringInput(a.axis) || holdsLeverContact(a))));
+ }
+ export function afterAttackInput(a) {
++  if(useSRW(a)) return srw.afterAttackInput(a);
+   // Choosing a follow-up weapon supersedes a BD buffered during the Step.
+   if (a.queue.has("boost") && inWeaponCancelStep(a)) discardBufferedDash(a);
+   if (plantsFeet(a.move) || a.turnShotTicks) {
+@@ -890,6 +898,7 @@ function consumeJump(a) {
+ }
+ // All fighters resolve movement edges before either fighter dispatches an attack.
+ export function startMovement(w, a, pendingShieldWeapon = false) {
++  if(useSRW(a)) return srw.startMovement(w,a);
+   // A new guard needs a fresh command after rearm. Holding a live guard is independent.
+   if (a.queue.get("shield") < a.shieldReadyAt) a.queue.delete("shield");
+   if (a.dead || !a.hp || a.down || a.stun || a.stop || a.land || a.forcedFall || a.move?.supportShot) return;
+@@ -1357,6 +1366,7 @@ function overheatDrift(a, velocity, drag, speed) {
+     velocity.addScaledVector(a.axis, (1-drag) * .32 * speed);
+ }
+ export function advanceMovement(w, a, held) {
++  if(useSRW(a)) return srw.advanceMovement(w,a,held);
+   const m = a.move,
+     speed = moveSpeed(a);
+   if (a.mobility === "shield" || a.mobility === "shieldRecovery") {
+diff --git a/web/main.js b/web/main.js
+index 8f4b087..4399c12 100644
+--- a/web/main.js
++++ b/web/main.js
+@@ -639,6 +639,11 @@ function soloModes() {
+     btn(t("单人 1v1"), () => chooseFormat("solo", 2), t("你与一名 CPU 对手交战")),
+     btn(t("单人 2v2"), () => chooseFormat("solo", 4), t("你和一名 CPU 队友迎战两名 CPU 对手")),
+     survivalEntry(false),
++    btn("SRW-C · 三机演示",()=>{
++      title("modes","SRW-C","底层移植演示",soloModes);
++      list([["franz_alpha","doubao"],["aa_zeus","gi_lumine"],["dingirsu","yukishiro_18"]].map(pair=>
++        btn(pair.map(id=>fighterName(id)).join("  vs  "),()=>{solo=true;lineups=null;ids=pair;difficulty();},"SRW-C / 1v1")));
++    },"混合 BD · Step · 武装派生"),
+     btn(t("轮换 1v1"),()=>startRelay("solo"),t("各选三人，按序换人")),
+   ]);
+   styleModeMenu($("page"), $("home-posters"), "solo");
+diff --git a/web/move-style.js b/web/move-style.js
+index c2a46ee..020af85 100644
+--- a/web/move-style.js
++++ b/web/move-style.js
+@@ -24,6 +24,7 @@ export function contactMove(m) {
+   );
+ }
+ const combos = {
++  franz_alpha:["slash","reverse","overhead"], aa_zeus:["punch","jab","hammer"], dingirsu:["thrust","reverse","overhead"],
+   doubao:["jab","backhand","hammer"],
+   gi_lumine:["slash","reverse","thrust"],
+   ak_amiya:["jab","punch","hammer"],
+diff --git a/web/relay.js b/web/relay.js
+index 09d74bc..5187a71 100644
+--- a/web/relay.js
++++ b/web/relay.js
+@@ -36,7 +36,7 @@ export function canRelay(a,side) {
+ // ownership. Only the pilot's resources and persistent skill state travel.
+ const pilotFields=["def","hp","aw","ammo","baseKit","form","formCD","arts","mepeTicks",
+   "phantomTicks","sailRushReadyAt","spiritTicks","spiritPulseUsed","syncTicks",
+-  "intervalCooldown","ultimateUsed","time","nextDiagonal"];
++  "dingirsuEnhanceCooldown","dingirsuEnhanceCooldownMax","dingirsuEnhanceTicks","dingirsuGroundTech","dingirsuSpearCastHeight","dingirsuSpearWasAir","intervalCooldown","ultimateUsed","time","nextDiagonal"];
+ export function enterRelayPilot(w,a,forced) {
+   const side=w.relay[a.slot], index=nextPilot(side);
+   if (index<0 || (!forced && !canRelay(a,side))) return false;
+diff --git b/web/sfy-derive.js b/web/sfy-derive.js
+new file mode 100644
+index 0000000..ab3e45c
+--- /dev/null
++++ b/web/sfy-derive.js
+@@ -0,0 +1,10 @@
++export function prepareCancelDerive(kit) {
++  for (const source of Object.values(kit)) {
++    if (!source?.cancel_derive) continue;
++    source.derived = {};
++    for (const [route, patch] of Object.entries(source.cancel_derive)) {
++      const target = kit[route];
++      if (target) source.derived[route] = {...target, ...patch, ...(target.deriveOnly && {deriveOnly:false}), move_id: route};
++    }
++  }
++}
+diff --git b/web/sfy-dingirsu.js b/web/sfy-dingirsu.js
+new file mode 100644
+index 0000000..49247bd
+--- /dev/null
++++ b/web/sfy-dingirsu.js
+@@ -0,0 +1,816 @@
++import { Vector3 } from "three";
++import {
++  defineMelee,
++  defineMeleeBranch,
++  defineShot,
++  defineUnit,
++  validateUnitSchema,
++} from "./sfy-schema.js";
++import { diskTouches } from "./projectile-contact.js";
++import { registerUnitHooks } from "./sfy-hooks.js";
++
++// 丁吉尔苏（Dingirsu, the Orcust of the Evening Star）作者源与机制钩子。
++// 参考来源：EXVS 2500 Cost 锡蒙力（Kimaris）与骑士高达（Knight Gundam）。
++
++export const DINGIRSU_ENHANCE_INIT_COOLDOWN = 720; // 开局冷却 12 秒
++export const DINGIRSU_ENHANCE_DURATION = 720;      // 强化持续 12 秒
++export const DINGIRSU_ENHANCE_RELOAD = 1200;       // 结束后再充能 20 秒
++export const DINGIRSU_ENHANCE_SPEAR_AMMO = 3;      // 强化状态下特射备弹 3 发
++export const DINGIRSU_GROUND_TECH_HEIGHT_M = 4.5;  // 特射接地判定的最大离地高度
++
++const goldWave = [1.0, 0.82, 0.28, 1.0];
++const cyanBeam = [0.22, 0.88, 1.0, 1.0];
++const orcustViolet = [0.66, 0.44, 1.0, 1.0];
++
++// 后格斗：挑到空中后插在骑枪上上下突刺，维持一段时间后强制 down（3 段演武）。
++function backGrapple(chainStep = 1, chainLength = 3) {
++  const slam = defineMeleeBranch("finish", {
++    move_id: "melee_3",
++    variant: "dingirsuGrappleSlam",
++    name: "宵星坠落·强制击倒",
++    meleePose: "melee_3",
++    startup_ticks: 7,
++    active_ticks: 8,
++    recovery_ticks: 24,
++    melee_lunge_speed: 33,
++    melee_lunge_max_range_m: 16,
++    melee_hitbox_forward_m: 1.55,
++    melee_hitbox_radius_m: 1.25,
++    travel: { limit: 6.0, exit: -1.1, arc: 0, start: 1.0, end: 0.2 },
++    followHeight: true,
++    launch_speed: 6.5,
++    damage: 65,
++    down_value: 100,
++    damage_correction_per_hit_pct: 12,
++    hitstop_ticks_override: 9,
++    hitstun_ticks_override: 28,
++    cancel_window_start: 0,
++    cancel_window_end: 0,
++  });
++
++  const lift = defineMeleeBranch("front", {
++    move_id: "melee_2",
++    variant: "dingirsuGrappleLift",
++    name: "宵星上挑·穿刺滞留",
++    meleePose: "melee_2",
++    startup_ticks: 6,
++    active_ticks: 21,
++    recovery_ticks: 18,
++    melee_lunge_speed: 32,
++    melee_lunge_max_range_m: 16,
++    melee_hitbox_forward_m: 1.72,
++    melee_hitbox_radius_m: 1.42,
++    melee_rehit_interval_ticks: 4,
++    travel: { limit: 4.5, exit: 0, arc: 0, start: 0.95, end: 0.25 },
++    followHeight: true,
++    launch_speed: 3.4,
++    damage: 16,
++    down_value: 4,
++    damage_correction_per_hit_pct: 6,
++    hitstop_ticks_override: 1,
++    hitstun_ticks_override: 40,
++    cancel_window_start: 16,
++    cancel_window_end: 36,
++    chainStep: chainStep + 1,
++    chainLength: Math.max(chainLength, chainStep + 2),
++    nextMelee: { ...slam, chainStep: chainStep + 2, chainLength: Math.max(chainLength, chainStep + 2) },
++  });
++
++  return defineMeleeBranch("back", {
++    move_id: "melee",
++    variant: "dingirsuGrappleHold",
++    name: "宵星抓取",
++    meleePose: "melee_3",
++    startup_ticks: 8,
++    active_ticks: 10,
++    recovery_ticks: 20,
++    melee_lunge_speed: 32,
++    melee_lunge_max_range_m: 16,
++    melee_hitbox_forward_m: 1.60,
++    melee_hitbox_radius_m: 1.28,
++    hopHeight: 1.4,
++    travel: { limit: 6.5, exit: -0.6, arc: 0, start: 1.05, end: 0.25 },
++    followHeight: true,
++    launch_speed: 8.6,
++    damage: 32,
++    down_value: 16,
++    damage_correction_per_hit_pct: 12,
++    hitstop_ticks_override: 6,
++    hitstun_ticks_override: 44,
++    cancel_window_start: 9,
++    cancel_window_end: 28,
++    chainStep,
++    chainLength: Math.max(chainLength, chainStep + 2),
++    nextMelee: lift,
++  });
++}
++
++function lanceFinish(chainStep = 3, chainLength = 3) {
++  return defineMeleeBranch("finish", {
++    move_id: "melee_3",
++    chainStep,
++    chainLength,
++    name: "宵星突贯·终结刺",
++    meleePose: "melee_3",
++    startup_ticks: 9,
++    active_ticks: 8,
++    recovery_ticks: 22,
++    melee_lunge_speed: 34,
++    melee_lunge_max_range_m: 18,
++    melee_hitbox_forward_m: 1.65,
++    melee_hitbox_radius_m: 1.22,
++    travel: { limit: 7.4, exit: -1.1, arc: 0, start: 1.08, end: 0.25 },
++    followHeight: true,
++    launch_speed: 5.4,
++    damage: 92,
++    down_value: 100,
++    damage_correction_per_hit_pct: 12,
++    hitstop_ticks_override: 9,
++    hitstun_ticks_override: 26,
++    cancel_window_start: 0,
++    cancel_window_end: 0,
++  });
++}
++
++function sideLanceChain(side) {
++  const dir = side > 0 ? "left" : "right";
++  const second = defineMeleeBranch(side > 0 ? "right" : "left", {
++    move_id: "melee_2",
++    name: "回马横扫",
++    meleePose: "melee_2",
++    startup_ticks: 7,
++    active_ticks: 10,
++    recovery_ticks: 18,
++    melee_lunge_speed: 33,
++    melee_lunge_max_range_m: 18,
++    melee_hitbox_forward_m: 1.55,
++    melee_hitbox_radius_m: 1.2,
++    travel: { limit: 6.8, exit: -1.2, side: -side * 0.95, arc: -side * 0.45, start: 0.95, end: 0.22 },
++    followHeight: true,
++    damage: 60,
++    down_value: 18,
++    damage_correction_per_hit_pct: 12,
++    hitstop_ticks_override: 5,
++    hitstun_ticks_override: 28,
++    cancel_window_start: 14,
++    cancel_window_end: 28,
++    chainStep: 2,
++    chainLength: 3,
++    nextMelee: lanceFinish(3, 3),
++    nextMeleeBranches: { back: backGrapple(3, 5) },
++  });
++
++  return defineMeleeBranch(dir, {
++    name: side > 0 ? "左绕枪扫" : "右绕枪扫",
++    meleePose: side > 0 ? "melee" : "melee_2",
++    startup_ticks: 8,
++    active_ticks: 12,
++    recovery_ticks: 19,
++    melee_lunge_speed: 33.5,
++    melee_lunge_max_range_m: 18,
++    melee_hitbox_forward_m: 1.55,
++    melee_hitbox_radius_m: 1.2,
++    startupStrafe: side * 1.8,
++    travel: { limit: 12.0, exit: 2.0, arc: side * 1.15, start: 1.15, end: 0.35 },
++    damage: 58,
++    down_value: 18,
++    damage_correction_per_hit_pct: 20,
++    hitstop_ticks_override: 5,
++    hitstun_ticks_override: 29,
++    cancel_window_start: 16,
++    cancel_window_end: 31,
++    chainStep: 1,
++    chainLength: 3,
++    nextMelee: second,
++    nextMeleeBranches: { back: backGrapple(2, 4) },
++  });
++}
++
++// 特格第二段：更高速度、不带盾的冲锋突刺，一发强制倒地（常态 125 / 强化 150）。
++function lanceChargeDerive() {
++  return {
++    variant: "dingirsuLanceCharge",
++    name: "破阵冲锋",
++    no_ammo_cost: false,
++    ammo_max: 3,
++    ammo_recover_ticks: 240,
++    cooldown_ticks: 18,
++    frontShieldGuard: false,
++    shield_radius_m: 0,
++    startup_ticks: 6,
++    active_ticks: 18,
++    recovery_ticks: 24,
++    rush_distance_m: 16,
++    rush_speed_mps: 56,
++    stop_on_contact: true,
++    melee_hitbox_forward_m: 1.75,
++    melee_hitbox_radius_m: 1.28,
++    damage: 125,
++    down_value: 100,
++    launch_speed: 5.5,
++    knockback_speed_mps: 18,
++    damage_correction_per_hit_pct: 12,
++    hitstop_ticks_override: 10,
++    hitstun_ticks_override: 32,
++    melee_followup: "",
++    cancel_window_start: 0,
++    cancel_window_end: 0,
++    cancel_routes: [],
++    visual_color: orcustViolet,
++    note: "特格第一段中消耗 1 发弹药派生：不带盾的高速长枪冲锋突刺，命中高伤并一发强制倒地（强化形态伤害提高）。",
++  };
++}
++
++// 后＋特射：开局冷却、持续强化（背部金光与音符），仅可 BD 取消。
++function enhanceBranch() {
++  return {
++    move_id: "special_shot",
++    input: "back",
++    name: "奏鸣解放",
++    variant: "dingirsuEnhance",
++    no_ammo_cost: true,
++    ammo_max: 0,
++    ammo_recover_ticks: 0,
++    cooldown_ticks: 0,
++    rapidLanding: false,
++    rapidLandingKeepMove: false,
++    is_ashidome: true,
++    noStepCancel: true,
++    startup_ticks: 14,
++    active_ticks: 6,
++    recovery_ticks: 18,
++    damage: 0,
++    down_value: 0,
++    enhanceDurationTicks: DINGIRSU_ENHANCE_DURATION,
++    enhancedSpecialAmmo: DINGIRSU_ENHANCE_SPEAR_AMMO,
++    cancel_window_start: 0,
++    cancel_window_end: 0,
++    cancel_routes: [],
++    visual_color: goldWave,
++    note: "后＋特射：开局冷却 12 秒。进入强化形态，背部展开黑金螺旋格栅。主射弹体扩大、特格二段伤害提高、特射备弹增至 3 发。可由主射取消进入，仅可 BD 取消。",
++  };
++}
++
++export function dingirsuDefinition() {
++  const def = defineUnit({
++    character_id: "dingirsu",
++    aiProfile: {
++      gun: ["*", "mid", 0.96],
++      blade: ["*", "melee", 1.08],
++      special: ["if", ["and", ["<", "distance", 34], [">", "distance", 6]], 1.16, 0.45],
++      dash: ["if", ["<", "distance", 22], 1.18, 0.3],
++    },
++    display_name: "Dingirsu · 丁吉尔苏",
++    isMecha: true,
++    noChargeShot: true,
++    cost: 2500,
++    hp_max: 560,
++    awaken_type: "assault",
++    awaken_max: 100,
++    awaken_duration_ticks: 600,
++    red_lock_range_m: 38,
++    red_lock_melee_range_m: 36,
++    visual_color: goldWave,
++    npr_rim_color: [0.98, 0.84, 0.38, 1.0],
++    npr_shadow_tint: [0.22, 0.20, 0.30, 1.0],
++    physics: {
++      bdCruiseScale: 3.60,
++      climbMaxSpeed: 8.1,
++      meleeTurnRateRad: 0.36,
++    },
++    moves: {
++      main_shot: defineShot("main_shot", {
++        name: "宵星震波",
++        variant: "dingirsuCone",
++        is_ashidome: true,
++        walk_fire: false,
++        startup_ticks: 12,
++        active_ticks: 5,
++        recovery_ticks: 20,
++        cooldown_ticks: 12,
++        ammo_max: 6,
++        ammo_recover_ticks: 150,
++        damage: 66,
++        damage_correction_per_hit_pct: 30,
++        down_value: 34,
++        hitstun_ticks_override: 52,
++        projectile_speed_mps: 46,
++        projectile_range_m: 32,
++        projectile_radius_m: 0.27,
++        cone_start_radius_m: 0.27,
++        front_radius_m: 1.35,
++        red_lock_range_m: 34,
++        homing_turn_rate_rad_per_sec: 0,
++        homing_pitch_rate_rad_per_sec: 0,
++        homing_end_ticks: 0,
++        homing_max_angle_rad: 0,
++        muzzle_port: { side: -0.26, height: 1.08, reach: 1.15 },
++        projectile_visual_style: "dingirsu_cone",
++        visual_color: goldWave,
++        cancel_window_start: 14,
++        cancel_window_end: 34,
++        cancel_routes: ["sub_shot", "special_shot"],
++        note: "足止向前发射骑枪状的锥形冲击波。强化状态下弹体扩大，可取消接副射或特射（含后特射）。",
++      }),
++
++      // 无 CS：第二栏（原 CS 槽）专用于展示后＋特射「奏鸣解放」的冷却与强化剩余时间。
++      charge_shot: {
++        move_id: "charge_shot",
++        animation_name: "special_shot",
++        authoredTiming: true,
++        hudOnly: true,
++        no_ammo_cost: true,
++        ammo_max: 0,
++        ammo_recover_ticks: 0,
++        cooldown_ticks: 0,
++        startup_ticks: 14,
++        active_ticks: 6,
++        recovery_ticks: 18,
++        damage: 0,
++        down_value: 0,
++        variant: "dingirsuEnhance",
++        name: "奏鸣解放",
++        enhanceDurationTicks: DINGIRSU_ENHANCE_DURATION,
++        enhanceInitCooldownTicks: DINGIRSU_ENHANCE_INIT_COOLDOWN,
++        enhanceReloadTicks: DINGIRSU_ENHANCE_RELOAD,
++        visual_size_scale: 1,
++        visual_color: goldWave,
++        burst_alt_visual_color: [0, 0, 0, 0],
++        cancel_window_start: 0,
++        cancel_window_end: 0,
++        cancel_routes: [],
++        note: "后＋特射：开局冷却 12 秒。进入强化形态，背部展开黑金螺旋格栅。主射弹体扩大、特格二段伤害提高、特射备弹增至 3 发。可由主射取消进入，仅可 BD 取消。",
++      },
++
++      sub_shot: defineShot("sub_shot", {
++        name: "灵视射线",
++        variant: "dingirsuFaceBeam",
++        is_ashidome: true,
++        startup_ticks: 11,
++        active_ticks: 4,
++        recovery_ticks: 20,
++        cooldown_ticks: 18,
++        ammo_max: 2,
++        ammo_recover_ticks: 210,
++        damage: 105,
++        down_value: 50,
++        stun_kind: "heavy",
++        hitstun_ticks_override: 66,
++        projectile_speed_mps: 72,
++        projectile_range_m: 60,
++        projectile_radius_m: 0.42,
++        red_lock_range_m: 40,
++        homing_turn_rate_rad_per_sec: 0.65,
++        homing_pitch_rate_rad_per_sec: 0.45,
++        homing_end_ticks: 20,
++        homing_max_angle_rad: 0.24,
++        muzzle_port: { side: 0, height: 1.72, reach: 0.14 },
++        projectile_visual_style: "dingirsu_face_beam",
++        visual_color: cyanBeam,
++        cancel_window_start: 13,
++        cancel_window_end: 32,
++        cancel_routes: ["special_shot", "special_melee"],
++        note: "从面甲发射纤细的高速青蓝射束（強よろけ）。可由主射取消进入，也可取消接特射或特格。",
++      }),
++
++      special_shot: defineShot("special_shot", {
++        name: "冥府裂矛",
++        variant: "dingirsuGroundSpear",
++        is_ashidome: true,
++        noStepCancel: true,
++        rapidLanding: true,
++        rapidLandingKeepMove: true,
++        fastFallSpeed: -54,
++        groundTechMaxHeightM: DINGIRSU_GROUND_TECH_HEIGHT_M,
++        startup_ticks: 14,
++        active_ticks: 22,
++        recovery_ticks: 20,
++        cooldown_ticks: 16,
++        ammo_max: 1,
++        ammo_recover_ticks: 240,
++        damage: 86,
++        down_value: 34,
++        launch_speed: 5.2,
++        hitstun_ticks_override: 44,
++        spear_count: 7,
++        spear_spacing_m: 3.4,
++        spear_interval_ticks: 3,
++        spear_radius_m: 1.15,
++        spear_height_m: 3.4,
++        projectile_speed_mps: 0,
++        projectile_range_m: 26,
++        projectile_radius_m: 1.15,
++        red_lock_range_m: 36,
++        homing_turn_rate_rad_per_sec: 0,
++        homing_pitch_rate_rad_per_sec: 0,
++        homing_end_ticks: 0,
++        homing_max_angle_rad: 0,
++        muzzle_port: { side: -0.22, height: 0.25, reach: 0.85 },
++        visual_color: orcustViolet,
++        cancel_window_start: 0,
++        cancel_window_end: 0,
++        cancel_routes: [],
++        branches: [enhanceBranch()],
++        note: "将长矛插入地面，向前伸出一纵列长矛。可取消主射，仅可被 BD 取消；空中使用会迅速回到地面，低空（<=4.5m）具备接地判定回复 Boost，高空回地面但不接地。",
++      }),
++
++      special_melee: {
++        move_id: "special_melee",
++        animation_name: "special_melee",
++        authoredTiming: true,
++        variant: "dingirsuShieldRush",
++        name: "圣盾突进",
++        startup_ticks: 9,
++        active_ticks: 21,
++        recovery_ticks: 18,
++        cooldown_ticks: 0,
++        ammo_max: 3,
++        ammo_recover_ticks: 240,
++        is_ashidome: true,
++        frontShieldGuard: true,
++        shield_radius_m: 1.35,
++        rush_distance_m: 14,
++        rush_speed_mps: 40,
++        stop_on_contact: true,
++        melee_hitbox_forward_m: 1.65,
++        melee_hitbox_radius_m: 1.25,
++        red_lock_range_m: 34,
++        damage: 65,
++        down_value: 24,
++        launch_speed: 2.8,
++        damage_correction_per_hit_pct: 15,
++        lifesteal_pct: 0,
++        hitstop_ticks_override: 7,
++        hitstun_ticks_override: 38,
++        melee_followup: "hit",
++        bufferCancelRoutes: true,
++        cancel_window_start: 10,
++        cancel_window_end: 34,
++        cancel_routes: ["special_melee"],
++        confirmedCancelRoutes: ["special_melee", "melee"],
++        cancel_derive: {
++          special_melee: lanceChargeDerive(),
++        },
++        visual_size_scale: 1,
++        visual_color: goldWave,
++        burst_alt_visual_color: [0, 0, 0, 0],
++        note: "3 发弹舱。第一段举盾前冲突刺（正面防盾），命中后可接格斗；突刺中再按特格消耗 1 弹派生第二段无盾高速高伤突刺（一发倒地）。",
++      },
++
++      melee: defineMelee({
++        name: "宵星连刺",
++        startup_ticks: 9,
++        active_ticks: 6,
++        recovery_ticks: 16,
++        melee_lunge_speed: 33,
++        melee_lunge_max_range_m: 18,
++        melee_lunge_stop_distance_m: 1.25,
++        melee_hitbox_forward_m: 1.6,
++        melee_hitbox_radius_m: 1.2,
++        damage: 62,
++        down_value: 18,
++        damage_correction_per_hit_pct: 20,
++        hitstop_ticks_override: 5,
++        hitstun_ticks_override: 30,
++        cancel_window_start: 11,
++        cancel_window_end: 26,
++        nextMeleeBranches: { back: backGrapple(2, 4) },
++        branches: {
++          front: defineMeleeBranch("front", {
++            name: "骑枪直贯",
++            meleePose: "melee_2",
++            startup_ticks: 8,
++            active_ticks: 10,
++            recovery_ticks: 18,
++            melee_lunge_speed: 34,
++            melee_lunge_max_range_m: 18,
++            melee_hitbox_forward_m: 1.65,
++            melee_hitbox_radius_m: 1.2,
++            travel: { limit: 12.0, exit: -1.1, arc: 0, start: 1.15, end: 0.25 },
++            launch_speed: 3.6,
++            damage: 68,
++            down_value: 22,
++            damage_correction_per_hit_pct: 20,
++            hitstop_ticks_override: 6,
++            hitstun_ticks_override: 38,
++            cancel_window_start: 14,
++            cancel_window_end: 30,
++            chainStep: 1,
++            chainLength: 2,
++            nextMelee: lanceFinish(2, 2),
++            nextMeleeBranches: { back: backGrapple(2, 4) },
++          }),
++          left: sideLanceChain(1),
++          right: sideLanceChain(-1),
++          back: backGrapple(1, 3),
++          bd: defineMeleeBranch("bd", {
++            name: "神枪疾驰突刺",
++            meleePose: "melee_2",
++            startup_ticks: 8,
++            active_ticks: 12,
++            recovery_ticks: 19,
++            melee_lunge_speed: 37,
++            melee_lunge_max_range_m: 22,
++            melee_hitbox_forward_m: 1.7,
++            melee_hitbox_radius_m: 1.25,
++            travel: { limit: 14.5, exit: -1.1, arc: 0, start: 1.2, end: 0.3 },
++            launch_speed: 3.8,
++            damage: 70,
++            down_value: 22,
++            damage_correction_per_hit_pct: 18,
++            hitstop_ticks_override: 6,
++            hitstun_ticks_override: 34,
++            cancel_window_start: 14,
++            cancel_window_end: 30,
++            chainStep: 1,
++            chainLength: 2,
++            nextMelee: lanceFinish(2, 2),
++            nextMeleeBranches: { back: backGrapple(2, 4) },
++          }),
++        },
++      }),
++
++      melee_2: defineMeleeBranch("neutral", {
++        move_id: "melee_2",
++        meleeBranch: undefined,
++        name: "骑枪乱舞",
++        meleePose: "melee_2",
++        startup_ticks: 7,
++        active_ticks: 6,
++        recovery_ticks: 17,
++        melee_lunge_speed: 33,
++        melee_lunge_max_range_m: 18,
++        melee_hitbox_forward_m: 1.6,
++        melee_hitbox_radius_m: 1.2,
++        damage: 68,
++        down_value: 22,
++        damage_correction_per_hit_pct: 15,
++        hitstop_ticks_override: 6,
++        hitstun_ticks_override: 32,
++        cancel_window_start: 9,
++        cancel_window_end: 24,
++        nextMeleeBranches: { back: backGrapple(3, 5) },
++      }),
++
++      melee_3: defineMeleeBranch("neutral", {
++        move_id: "melee_3",
++        meleeBranch: undefined,
++        name: "宵星破阵刺",
++        meleePose: "melee_3",
++        startup_ticks: 9,
++        active_ticks: 7,
++        recovery_ticks: 22,
++        melee_lunge_speed: 34,
++        melee_lunge_max_range_m: 18,
++        melee_hitbox_forward_m: 1.65,
++        melee_hitbox_radius_m: 1.25,
++        launch_speed: 4.8,
++        damage: 95,
++        down_value: 100,
++        damage_correction_per_hit_pct: 15,
++        hitstop_ticks_override: 9,
++        hitstun_ticks_override: 28,
++        cancel_window_start: 0,
++        cancel_window_end: 0,
++      }),
++    },
++  });
++
++  const errors = validateUnitSchema(def);
++  if (errors.length) {
++    throw new Error(`Invalid Dingirsu unit schema: ${errors.join("; ")}`);
++  }
++  return def;
++}
++
++function reloadEnhancedSpecialShot(a) {
++  const spec = a.kit.special_shot;
++  const r = a.ammo?.special_shot;
++  if (!spec || !r || r.n < spec.ammo_max || r.n >= DINGIRSU_ENHANCE_SPEAR_AMMO) return;
++  const ticks = spec.ammo_recover_ticks || 240;
++  r.reload += a.awake ? 1.15 : 1;
++  if (r.reload >= ticks) {
++    r.n++;
++    r.reload = 0;
++  }
++}
++
++registerUnitHooks("dingirsu", {
++  resetUnit(a) {
++    a.dingirsuEnhanceCooldown = DINGIRSU_ENHANCE_INIT_COOLDOWN;
++    a.dingirsuEnhanceCooldownMax = DINGIRSU_ENHANCE_INIT_COOLDOWN;
++    a.dingirsuEnhanceTicks = 0;
++    a.dingirsuGroundTech = false;
++    a.dingirsuSpearCastHeight = 0;
++    a.dingirsuSpearWasAir = false;
++  },
++  canUseMove(a, m) {
++    if (m?.variant === "dingirsuEnhance") {
++      return a.dingirsuEnhanceCooldown <= 0 && a.dingirsuEnhanceTicks <= 0;
++    }
++  },
++  spendUnitMove(a, m) {
++    if (m?.variant === "dingirsuEnhance") {
++      a.dingirsuEnhanceTicks = m.enhanceDurationTicks ?? DINGIRSU_ENHANCE_DURATION;
++      if (a.ammo?.special_shot) {
++        a.ammo.special_shot.n = m.enhancedSpecialAmmo ?? DINGIRSU_ENHANCE_SPEAR_AMMO;
++        a.ammo.special_shot.reload = 0;
++        a.ammo.special_shot.cd = 0;
++      }
++    }
++  },
++  tickUnit(w, a) {
++    if (a.dingirsuEnhanceTicks > 0) {
++      a.dingirsuEnhanceTicks--;
++      reloadEnhancedSpecialShot(a);
++      if (a.dingirsuEnhanceTicks === 0) {
++        a.dingirsuEnhanceCooldown = DINGIRSU_ENHANCE_RELOAD;
++        a.dingirsuEnhanceCooldownMax = DINGIRSU_ENHANCE_RELOAD;
++        if (a.ammo?.special_shot) {
++          a.ammo.special_shot.n = Math.min(a.ammo.special_shot.n, a.kit.special_shot.ammo_max);
++          if (a.ammo.special_shot.n >= a.kit.special_shot.ammo_max) a.ammo.special_shot.reload = 0;
++        }
++      }
++    } else if (a.dingirsuEnhanceCooldown > 0) {
++      a.dingirsuEnhanceCooldown--;
++    }
++
++    if (a.move?.variant === "dingirsuGroundSpear") {
++      const floor = w.terrain.height?.(a.pos, a.pos) || 0;
++      if (a.dingirsuSpearCastHeight === null) {
++        a.dingirsuSpearCastHeight = Math.max(0, (a.dingirsuSpearStartY ?? a.pos.y) - floor);
++      }
++      if (!a.ground && a.frame >= a.move.startup_ticks - 1) {
++        a.pos.y = floor;
++        a.vel.y = 0;
++      }
++    }
++  },
++  transformMove(a, move) {
++    if (a.dingirsuEnhanceTicks <= 0) return move;
++    if (move.variant === "dingirsuCone") {
++      return {
++        ...move,
++        cone_start_radius_m: 0.34,
++        front_radius_m: 1.90,
++      };
++    }
++    if (move.variant === "dingirsuLanceCharge") {
++      return {
++        ...move,
++        damage: 150,
++      };
++    }
++    return move;
++  },
++  moveVariants: {
++    dingirsuCone: {
++      release(w, a, b, m, svc) {
++        const port = m.muzzle_port ?? { side: -0.26, height: 1.08, reach: 1.15 };
++        const pos = svc.muzzle(w, a, port.side, port.height, port.reach);
++        const { dir } = svc.aim(a, b, m, pos);
++        const startRadius = m.cone_start_radius_m ?? m.projectile_radius_m;
++        w.weapons.push({
++          type: "dingirsuCone",
++          a,
++          b,
++          m,
++          pos: pos.clone(),
++          origin: pos,
++          dir,
++          limit: m.projectile_range_m ?? 32,
++          speed: m.projectile_speed_mps ?? 46,
++          distance: 0,
++          startRadius,
++          radius: startRadius,
++          maxRadius: m.front_radius_m,
++          age: 0,
++          victims: new Set(),
++          damageScale: a.shotDamageScale,
++        });
++        w.emit("fire", a, { move: m, pos: pos.clone(), color: m.visual_color });
++      },
++    },
++    dingirsuGroundSpear: {
++      beforeStart(a) {
++        a.dingirsuSpearStartY = a.pos.y;
++        a.dingirsuSpearCastHeight = null;
++        a.dingirsuSpearWasAir = !a.ground;
++        a.dingirsuGroundTech = false;
++      },
++      onLand(w, a, m) {
++        const floor = w.terrain.height?.(a.pos, a.pos) || 0;
++        if (a.dingirsuSpearCastHeight === null) {
++          a.dingirsuSpearCastHeight = Math.max(0, (a.dingirsuSpearStartY ?? a.pos.y) - floor);
++        }
++        if (a.dingirsuSpearCastHeight <= (m.groundTechMaxHeightM ?? DINGIRSU_GROUND_TECH_HEIGHT_M)) {
++          a.boost = a.def.boost_max;
++          a.hot = false;
++          a.land = 0;
++          a.dingirsuGroundTech = true;
++          w.emit("boostRecover", a);
++        } else {
++          a.dingirsuGroundTech = false;
++        }
++      },
++      onEnd(w, a) {
++        if (a.dingirsuSpearWasAir && !a.dingirsuGroundTech && a.ground && !a.land) {
++          a.land = 16;
++          a.landingLength = 16;
++        }
++      },
++      release(w, a, b, m, svc) {
++        const floor = w.terrain.height?.(a.pos, a.pos) || 0;
++        const origin = new Vector3(a.pos.x, floor, a.pos.z);
++        const { dir } = svc.aim(a, b, m, origin);
++        dir.y = 0;
++        if (dir.lengthSq() < 1e-6) dir.copy(a.face).setY(0);
++        dir.normalize();
++        w.weapons.push({
++          type: "dingirsuSpearLine",
++          a,
++          b,
++          m,
++          origin,
++          pos: origin.clone(),
++          dir,
++          age: 0,
++          count: m.spear_count ?? 7,
++          spacing: m.spear_spacing_m ?? 3.4,
++          interval: m.spear_interval_ticks ?? 3,
++          radius: m.spear_radius_m ?? 1.15,
++          height: m.spear_height_m ?? 3.4,
++          blockedAt: Infinity,
++          victims: new Set(),
++          damageScale: a.shotDamageScale,
++        });
++        w.emit("fire", a, { move: m, pos: origin.clone(), color: m.visual_color });
++      },
++    },
++    dingirsuEnhance: {
++      release(w, a, _b, m) {
++        w.emit("active", a, { move: m, color: m.visual_color });
++      },
++    },
++  },
++  weaponTypes: {
++    dingirsuCone: {
++      advance(w, s, _t, svc) {
++        const { a, m } = s;
++        const previous = s.distance;
++        const contact = {};
++        const step = Math.min(s.limit - previous, s.speed / 60);
++        const travel = w.terrain.clip?.(s.pos, s.dir, step, contact) ?? step;
++        s.distance = previous + travel;
++        s.pos.copy(s.origin).addScaledVector(s.dir, s.distance);
++        s.radius = s.startRadius + (s.maxRadius - s.startRadius) * Math.sqrt(s.distance / s.limit);
++        for (const enemy of w.weaponBodies(a,m,"wave")) {
++          if (s.victims.has(enemy) || enemy.dead || !enemy.hp) continue;
++          if (!diskTouches(s.pos, s.dir, s.radius, s.distance - previous, 0.1 * s.radius, enemy) ||
++              !svc.splashVisible(w, s.origin, enemy)) continue;
++          s.victims.add(enemy);
++          w.hit(a, enemy, m, "wave", s.dir, s.damageScale);
++        }
++        svc.damageCover(w, a, contact.box, m.damage * s.damageScale);
++        return !contact.box && travel === step && s.distance < s.limit - 1e-8;
++      },
++    },
++    dingirsuSpearLine: {
++      advance(w, s, t, svc) {
++        const { a, m } = s;
++        if (t % s.interval === 0) {
++          const idx = Math.floor(t / s.interval);
++          if (idx < s.count) {
++            const dist = 3.2 + idx * s.spacing;
++            if (dist < s.blockedAt) {
++              const rayOrigin = s.origin.clone().add(new Vector3(0, 0.9, 0));
++              const contact = {};
++              const reach = w.terrain.clip?.(rayOrigin, s.dir, dist, contact) ?? dist;
++              if (contact.box || reach < dist - 0.15) {
++                s.blockedAt = reach;
++                svc.damageCover(w, a, contact.box, m.damage * s.damageScale);
++              } else {
++                const spot = s.origin.clone().addScaledVector(s.dir, dist);
++                const floor = w.terrain.height?.(spot, spot) || s.origin.y;
++                spot.y = floor;
++                s.pos.copy(spot);
++                w.emit("wave", a, { pos: spot.clone(), radius: s.radius, color: m.visual_color, move: m });
++                for (const enemy of w.weaponBodies(a,m,"wave")) {
++                  if (s.victims.has(enemy) || enemy.dead || !enemy.hp) continue;
++                  const dx = enemy.pos.x - spot.x;
++                  const dz = enemy.pos.z - spot.z;
++                  if (dx * dx + dz * dz > (s.radius + 0.42) ** 2) continue;
++                  if (enemy.pos.y > floor + s.height || enemy.pos.y + 1.8 < floor) continue;
++                  if (!svc.splashVisible(w, spot.clone().add(new Vector3(0, 0.6, 0)), enemy)) continue;
++                  s.victims.add(enemy);
++                  w.hit(a, enemy, m, "wave", s.dir, s.damageScale);
++                }
++              }
++            }
++          }
++        }
++        return t + 1 < (s.count - 1) * s.interval + 6;
++      },
++    },
++  },
++});
+diff --git b/web/sfy-hooks.js b/web/sfy-hooks.js
+new file mode 100644
+index 0000000..cdebf97
+--- /dev/null
++++ b/web/sfy-hooks.js
+@@ -0,0 +1,25 @@
++// The game installs fighter behavior before the simulation prepares a roster.
++const units=new Map(), moves=new Map(), payloads=new Map();
++const empty=Object.freeze({});
++
++function addHooks(table, key, incoming) {
++  const previous=table.get(key) ?? empty;
++  for (const hook of Object.keys(incoming)) {
++    if (Object.hasOwn(previous,hook)) throw Error("Duplicate unit hook: "+key+"/"+hook);
++  }
++  table.set(key,Object.freeze({...previous,...incoming}));
++}
++
++export function registerUnitHooks(id, {moveVariants={}, weaponTypes={}, ...hooks}) {
++  addHooks(units,id,hooks);
++  for (const [variant, entries] of Object.entries(moveVariants)) addHooks(moves,variant,entries);
++  for (const [type, entries] of Object.entries(weaponTypes)) addHooks(payloads,type,entries);
++}
++
++export function unitHooks(definitionOrId) {
++  const id=typeof definitionOrId==="string" ? definitionOrId : definitionOrId?.behaviorId ?? definitionOrId?.character_id;
++  return units.get(id) ?? empty;
++}
++
++export const moveHooks = move => moves.get(move?.variant) ?? empty;
++export const weaponHooks = weapon => payloads.get(weapon.type) ?? empty;
+diff --git b/web/sfy-motion.js b/web/sfy-motion.js
+new file mode 100644
+index 0000000..13ca2dd
+--- /dev/null
++++ b/web/sfy-motion.js
+@@ -0,0 +1,727 @@
++// Fixed 60 Hz. Direction taps are screen-relative at input, impulses are world-space.
++import { Vector3 } from "three";
++import { contactMove } from "./move-style.js";
++import { boostTapWindow } from "./combo-chords.js";
++import { SHIELD_TAP_WINDOW, SHIELD_MIN, SHIELD_MAX, SHIELD_BLOCK, SHIELD_RECOVERY, startShield } from "./shield.js";
++import { burstProfile, physicsOf } from "./sfy-schema.js";
++
++const STEP_TAP_WINDOW = 12,
++  STEP_TRAVEL = 8,
++  STEP_BRAKE = 4,
++  STEP_JUMP_FRAME = 3,
++  STEP_ATTACK_FRAME = 3,
++  STEP_RAINBOW_ATTACK_FRAME = 2,
++  STEP_RECHAIN_FRAME = 6,
++  BD_MIN = 5,
++  COAST = 6;
++const costs = { jump: 8, inertiaJump: 9 };
++const dashCostByTier = { 2000: 26, 2500: 25, 3000: 24 };
++const BD_ATTACK_DELAY = 3;
++const BD_REPEAT_DELAY = 2;
++const BD_STEP_DELAY = 11;
++// Passive glide never extends the powered action or its cancel windows.
++const TAP_GLIDE = 12, RUN_GLIDE = 14, STEP_GLIDE = 5;
++const STEP_ATTACK_BRAKE = 1;
++export const stepToAttackTicks = STEP_ATTACK_FRAME + 2;
++
++/** True only when cancelling a melee / melee-category move, which produces Rainbow Step (虹ステ). */
++export function isRainbowStepMove(m) {
++  if (!m) return false;
++  if (m.move_id === "melee" || m.move_id === "melee_2" || m.move_id === "melee_3") return true;
++  if (m.variant === "horizon" || m.variant === "horizonVertical") return true;
++  return contactMove(m) && m.damage > 0 && !m.cloak_ticks && !m.triggers_mecha_form_toggle &&
++    !m.shield_radius_m && !m.places_trap && !m.is_beam && !m.funnel_count;
++}
++
++// Opening response only affects the first three powered ticks. Coast is the
++// number of ticks before neutral braking begins; sustained thrust is separate.
++const handling = {
++  polearm_z: { opening: .16, coast: 5, step: 1.11, link: -1, carry: 1.10, airTurn: .083, airThrust: 1.105, airFuelCycle: 3 },
++  knight_x: { coast: 0, step: 1.05, link: -1, carry: .91, airTurn: .092, airFuelCycle: 4 },
++  pyro_f: { opening: .05, coast: 0, link: -1, carry: .90, airTurn: .085, airThrust: 1.10 },
++  caster_a: { opening: .085, step: 1.045, carry: 1.035, link: -1, airTurn: .085, airThrust: 1.09 },
++  eleanor: { opening: .075, step: 1.035, carry: 1.025, link: -1, airTurn: .083 },
++  ak_amiya: { opening: .105, step: 1.055, carry: 1.04, link: -1, airTurn: .084 },
++  dual_k: { opening: .045, coast: 2, airTurn: .087 },
++  mecha_s: { opening: .025, coast: 3, step: .97, carry: .975, airTurn: .084 },
++  rin: { coast: 3, link: -1, airTurn: .089, airThrust: 1.035 },
++  chloe: { link: -1, airTurn: .081 },
++  suzune: { opening: .08, step: 1.04, carry: 1.025, link: -1, airTurn: .084 },
++  sylvie: { opening: .035, coast: 3, step: 1.015, airTurn: .090 },
++  yura: { opening: .05, coast: 3, step: 1.025, airTurn: .089 },
++  noel: { opening: .04, coast: 3, carry: 1.01, airTurn: .092 },
++  meridian: { airTurn: .086 },
++  melody: { airTurn: .085 },
++};
++const standardHandling = {};
++const ironAngel = { ...handling.mecha_s, airTurn: .081, airThrust: 1.08, airFuelCycle: 3, ignition: 3, landing: 2 };
++function chassis(a) {
++  return a.def.behaviorId ?? a.def.character_id;
++}
++function handlingOf(a) {
++  if (a.def.handling) return a.def.handling;
++  const id = chassis(a);
++  if (id === "mecha_s" && a.form) return ironAngel;
++  return handling[id] ?? standardHandling;
++}
++
++// A fighter's unmodified air speed sets its handling, including during awakening.
++function airHandling(a) {
++  return Math.max(-2, Math.min(2, Math.round((a.def.move_speed_air - 5.5) * 1.5)));
++}
++// Discount whole units on the action that uses them. The red landing still
++// charges the full recovery even when the last unit was spent in a burst.
++// In official EXVS, awakening discounts boost ignition/step/sustained fuel burn
++// while keeping normal landing recovery duration intact.
++const burstEconomy = {
++  blast:  {ignition:.92, step:.92, freeBurnEvery:10, landing:0},
++  assault:{ignition:.88, step:.86, freeBurnEvery:8,  landing:0},
++  extend: {ignition:.90, step:.88, freeBurnEvery:9,  landing:0},
++};
++function economy(a) {
++  return a.awake ? burstEconomy[a.def.awaken_type] : undefined;
++}
++export function landingRecovery(a) {
++  const spent = 1 - a.boost / a.def.boost_max;
++  const adj = -airHandling(a) + (handlingOf(a).landing ?? 0);
++  if (a.hot) return Math.max(20, 29 + adj);
++  if (spent <= 0.005) return Math.max(3, 3 + Math.min(2, Math.max(0, adj)));
++  const base = spent <= 0.5
++    ? 12 + Math.round(spent * 8)
++    : 16 + Math.round(((spent - 0.5) / 0.5) ** 1.35 * 9);
++  return Math.max(10, base + adj - (economy(a)?.landing ?? 0));
++}
++function retreatFraction(a, direction) {
++  const dx = a.pos.x - a.opponent.pos.x, dz = a.pos.z - a.opponent.pos.z;
++  const {x = 0, z = 0} = direction;
++  const length = Math.hypot(dx, dz) * Math.hypot(x, z);
++  return length ? Math.max(0, (dx * x + dz * z) / length) : 0;
++}
++export function boostDashCost(a, direction) {
++  return Math.min(a.def.boost_max, Math.round(baseDashCost(a) * (economy(a)?.ignition ?? 1) * (1 + .10 * retreatFraction(a, direction))));
++}
++function baseDashCost(a) {
++  return (dashCostByTier[a.def.cost] ?? 34) + (a.ground ? 0 : handlingOf(a).ignition ?? 0);
++}
++export function stepCost(a) {
++  return Math.min(a.def.boost_max, Math.round((baseDashCost(a) + 4) * (economy(a)?.step ?? 1)));
++}
++// Distance between two contacts of the same foot. Take shorter steps when
++// slowing down, and lengthen the stride when an awakening increases speed.
++export function jogStride(baseSpeed, speed, id) {
++  const period = Math.max(.65, Math.min(.70, .70 - (baseSpeed - 4.5) / 30));
++  const pace = speed / baseSpeed;
++  const strideScale = id === "noel" ? .70 : id === "ak_amiya" ? .80 : 1;
++  return baseSpeed * period * strideScale * (pace < 1 ? .46 + .54 * pace : 1 + .86 * (pace - 1));
++}
++export function movingState(a, mode = "free") {
++  // A sustained run carries farther than a tap. Keep a brief window for a
++  // deliberate inertia jump, then let releasing the stick actually brake.
++  if (mode==="coast") a.coastUntil=a.time+(a.mobility==="bd" && a.motionFrame>=10 ? RUN_GLIDE : TAP_GLIDE);
++  else if (mode==="free" && a.mobility==="stepBrake" && !a.ground) a.coastUntil=a.time+STEP_GLIDE;
++  else if (mode!=="free" || a.mobility!=="coast") a.coastUntil=0;
++  if (mode !== "free") a.inertiaLanding = mode === "inertiaJump" || mode === "coast" || mode === "bd";
++  if (mode !== "bd") a.airDash = false;
++  if (mode !== "step" && mode !== "stepBrake") a.rainbowStep = false;
++  a.mobility = mode;
++  a.motionFrame = 0;
++  if (mode === "coast") a.coastBrakeScale = 1;
++}
++export function resetMovement(a) {
++  movingState(a);
++  a.rainbowStep = false;
++  a.inertiaLanding = false;
++  a.bdAttackReadyAt = 0;
++  a.bdStepReadyAt = 0;
++  a.impulse.set(0, 0, 0);
++  a.steerRate = a.thrust = a.bank = 0;
++  a.lastJump = -Infinity;
++  a.jumpControlsBD = false;
++  a.jumpTapSpend = a.dashPrepaid = 0;
++  a.lastStick = null;
++  a.riseJump = a.riseBoost = false;
++  a.launchRecoverable = false;
++  a.queuedAxes.delete("boost");
++  a.stepDirection.set(0, 0, 0);
++  a.queue.delete("jump");
++  a.queue.delete("boost");
++  a.queue.delete("step");
++  a.queue.delete("shield");
++}
++export function spend(w, a, n, jumpInput=false) {
++  const wasHot = a.hot;
++  if (jumpInput && a.chordPrefix?.mask===4) a.chordPrefix.jumpSpent+=Math.min(a.boost,n);
++  a.boost = Math.max(0, a.boost - n);
++  if (a.boost === 0) a.hot = true;
++  if (!wasHot && a.hot) w.emit("overheat", a);
++}
++export function directionGesture(last,tap,now) {
++  if (!last) return;
++  const gap=now-last.frame;
++  if ((tap.id==="up" || tap.id==="pad2") && (last.id==="down" || last.id==="pad6") &&
++      gap<=SHIELD_TAP_WINDOW) return "shield";
++  // A second edge without a sampled neutral is a release/repress within one tick.
++  if (last.id===tap.id && now-(last.neutralAt ?? now)<=STEP_TAP_WINDOW) return "step";
++}
++export function markStickNeutral(last,input,now) {
++  if (last && last.neutralAt==null && !input.x && !input.z) last.neutralAt=now;
++}
++// Count physical edges, including quick down/up pairs between two simulation ticks.
++export function collectMovement(a, c, edges, now) {
++  const previousBoost = a.queue.get("boost");
++  const previousStep = a.queue.get("step");
++  if (!c.held?.jump) a.jumpControlsBD = false;
++  if (a.land) a.jumpTapSpend = a.dashPrepaid = 0;
++  // A chord spent this jump press, so it never reaches the edges. BD is still two
++  // jump presses: keep it as the anchor for the tap that ignites the dash.
++  if (c.chordJump) a.lastJump = now;
++  for (const tap of c.directionTaps || []) {
++    const action = directionGesture(a.lastStick,tap,now);
++    if (action === "step") a.stepDirection.set(tap.x,0,tap.z).normalize();
++    if (action) a.queue.set(action,now);
++    a.lastStick = action ? null : {id:tap.id,frame:now};
++  }
++  markStickNeutral(a.lastStick,c,now);
++  for (const key of edges) {
++    if (key === "jump") {
++      const doubleTap = now - a.lastJump <= boostTapWindow;
++      // The second C belongs to BD until release, even if ignition was denied.
++      a.jumpControlsBD = !!c.held?.jump && doubleTap;
++      if (doubleTap) {
++        a.dashPrepaid = a.jumpTapSpend;
++        a.queue.delete("jump");
++        a.queue.set("boost", now);
++        // Keep now as the tap anchor until startMovement actually ignites BD,
++        // so an expired buffer during landing/hitstun does not drop the next tap to a jump.
++        a.lastJump = now;
++      } else {
++        a.jumpTapSpend = 0;
++        a.lastJump = now;
++        a.queue.set("jump", now);
++      }
++    } else if (key === "boost" || key === "step" || key === "shield") {
++      if (key === "boost") a.dashPrepaid = 0;
++      if (key === "step")
++        a.stepDirection.copy(a.axis.lengthSq() ? a.axis : a.face);
++      a.queue.set(key, now);
++    }
++  }
++  if (a.queue.get("step") === now && previousStep !== now) a.stepSwitchedTarget = false;
++  if (a.queue.get("boost") === now && previousBoost !== now) {
++    a.queuedAxes.delete("boost");
++    if ((a.mobility === "shield" || a.mobility === "shieldRecovery" || a.down) && a.axis.lengthSq())
++      a.queuedAxes.set("boost",a.axis.clone());
++  }
++}
++// Transform an input already projected by the old camera into the new lock basis.
++export function rotateLockDirection(dir,target,view) {
++  if (!view || Math.hypot(view.x,view.z)<.001 || Math.hypot(target.x,target.z)<.0001) return dir;
++  const yaw=Math.atan2(target.x,target.z)-Math.atan2(view.x,view.z);
++  const x=dir.x,z=dir.z,cos=Math.cos(yaw),sin=Math.sin(yaw);
++  dir.x=x*cos+z*sin;
++  dir.z=z*cos-x*sin;
++  return dir;
++}
++// Only a new maneuver follows the new reticle. Travel already under way
++// remains in world space. Store the new bearing through a legal input buffer.
++export function switchMovementBearing(a, view, frame) {
++  const boost = a.queue.get("boost") === frame, step = a.queue.get("step") === frame;
++  if (!boost && !step) return;
++  const target = a.opponent.pos.clone().sub(a.pos).setY(0);
++  if (target.lengthSq()<1e-8) return;
++  if (boost && !a.axis.lengthSq() && Math.hypot(a.vel.x,a.vel.z)<=.8)
++    a.queuedAxes.set("boost",target.clone().normalize());
++  if (!view || Math.hypot(view.x,view.z)<.001) return;
++  if (step) { rotateLockDirection(a.stepDirection,target,view); a.stepSwitchedTarget=true; }
++  if (boost && a.axis.lengthSq()) a.queuedAxes.set("boost",rotateLockDirection(a.axis.clone(),target,view));
++}
++export function airRecover(w,a,input) {
++  const dir = new Vector3(input.x || 0,0,input.z || 0).clampLength(0,1);
++  a.stun = 0;
++  a.tumbling = false;
++  a.launchRecoverable = false;
++  a.trackEpoch++;
++  // EXVS Ukemi restores boost up to 50% when not overheated.
++  if (!a.hot && a.boost < a.def.boost_max * 0.5) a.boost = a.def.boost_max * 0.5;
++  a.vel.x = a.vel.x*.5 + dir.x*a.def.move_speed_air;
++  a.vel.z = a.vel.z*.5 + dir.z*a.def.move_speed_air;
++  a.vel.y = Math.max(2.4,Math.min(4,a.vel.y));
++  movingState(a,"ukemi");
++  w.emit("ukemi",a);
++}
++export function mayAttack(a) {
++  // An inertia jump can change the mobility state before BD startup ends.
++  if (a.time < a.bdAttackReadyAt) return false;
++  switch (a.mobility) {
++    case "ukemi":
++    case "shield":
++    case "shieldRecovery":
++      return false;
++    case "step":
++      return a.motionFrame >= (a.rainbowStep ? STEP_RAINBOW_ATTACK_FRAME : STEP_ATTACK_FRAME);
++    case "stepBrake":
++      return true;
++    case "bd":
++      return a.motionFrame >= BD_ATTACK_DELAY - 1;
++    default:
++      return true;
++  }
++}
++export function plantsFeet(m) {
++  return (
++    contactMove(m) ||
++    m.is_ashidome ||
++    m.directional_dash ||
++    m.counter_stun_ticks ||
++    m.triggers_mecha_form_toggle
++  );
++}
++export function afterAttackInput(a) {
++  // walk_fire：移动射击武器（BR 类），转向射击不打断地面移动（EXVS 移動撃ち）。
++  if ((plantsFeet(a.move) || a.turnShotTicks) && !a.move.walk_fire) {
++    const carrying = a.mobility === "bd" || a.mobility === "coast" || a.mobility === "step" || a.mobility === "inertiaJump";
++    a.inertiaLanding = false;
++    movingState(a);
++    if (contactMove(a.move) && carrying && !a.turnShotTicks) {
++      a.vel.x *= .55;
++      a.vel.z *= .55;
++    } else if (contactMove(a.move) || a.move.directional_dash || a.turnShotTicks) a.vel.x = a.vel.z = 0;
++  } else if ((a.mobility === "bd" || a.mobility === "step" || a.mobility === "stepBrake") && a.move.variant !== "emotionFlare") movingState(a, "coast");
++}
++function speedScale(a) {
++  const awaken = a.awake ? burstProfile(a).speedMult : 1;
++  return (a.phantomTicks || a.mepeTicks ? 1.22 : 1) * (a.frozen ? a.slow : 1) * awaken;
++}
++export function moveSpeed(a) {
++  return (a.ground ? a.def.move_speed_ground : a.def.move_speed_air) * speedScale(a);
++}
++function dashScale(a) {
++  return speedScale(a) * (a.airDash ? handlingOf(a).airThrust ?? 1 : 1);
++}
++export function frostSprinting(a) {
++  return (a.def.behaviorId ?? a.def.character_id)==="pyro_f" && a.ground && a.mobility==="bd" && !a.stun && !a.down && !a.dead;
++}
++// All fighters resolve movement edges before either fighter dispatches an attack.
++export function startMovement(w, a) {
++  if (a.dead || !a.hp || a.down || a.stun || a.stop || a.land || a.move?.supportShot) return;
++  if (a.mobility === "ukemi") return;
++  if (a.mobility === "shieldRecovery") {
++    if (a.motionFrame >= SHIELD_RECOVERY) movingState(a);
++    else if (!(a.queue.has("boost") || a.queue.has("step"))) return;
++  }
++  const mode = a.mobility;
++  const captured = a.queue.has("boost") && a.queuedAxes.get("boost");
++  const dir = captured || (a.axis.lengthSq() ? a.axis : a.face);
++  // A second direct trigger during the opening surge cannot buy that same
++  // surge again. A deliberate change of bearing still uses the repeat gate.
++  if (mode==="bd" && !a.move && a.motionFrame<BD_MIN && a.queue.has("boost") &&
++      (!captured && !a.axis.lengthSq() ||
++       a.impulse.dot(dir) >= .92 * a.impulse.length() * dir.length())) {
++    a.queue.delete("boost");
++    a.queuedAxes.delete("boost");
++    a.dashPrepaid=0;
++  }
++  // An ordinary Step + BD on one tick follows the same two paid actions as
++  // adjacent ticks. Preserve the BD if Step is illegal or both cannot be paid.
++  const dashCost = a.queue.has("boost") ? Math.max(1, boostDashCost(a, dir) - a.dashPrepaid) : 0;
++  const stepDash = dashCost && a.queue.has("step") && a.queue.get("step")===a.queue.get("boost") &&
++    !a.move && (mode==="free" || mode==="coast" || mode==="inertiaJump" || mode==="freefall") &&
++    a.time>=a.bdStepReadyAt && a.boost>=stepCost(a)+dashCost;
++  if (!stepDash && !a.hot && dashCost && a.boost >= dashCost &&
++      (mode !== "shield" || w.frame - a.shieldHitFrame >= SHIELD_BLOCK)) {
++    // Step can be cancelled on the next tick. Repeating BD needs its own startup.
++    if (mode === "bd" && a.motionFrame < BD_REPEAT_DELAY) return;
++    if (a.move?.whiffDashAfter && !a.struckAt.size && a.frame<a.move.whiffDashAfter) return;
++    if (a.move?.dashCancelAfter && a.frame < a.move.dashCancelAfter) return;
++    // Allow immediate BD-cancel shooting (ズンダ / BDC) once the main shot has fired;
++    // only gate accidental cancel on an unspent non-BR startup frame if needed.
++    if (captured) a.axis.copy(captured);
++    a.queuedAxes.delete("boost");
++    a.queue.delete("boost");
++    a.dashPrepaid = 0;
++    a.queue.delete("jump");
++    a.queue.delete("step");
++    a.queue.delete("shield");
++    // An earlier or simultaneous CS release must not restart the cast after this cancel.
++    a.queue.delete("charge_shot");
++    a.lastJump = -Infinity;
++    if (a.move) {
++      if (a.chordPrefix?.mask===4 && !a.held.boost) a.chordPrefix.dashParent=a.move;
++      w.emit("cancelSnap", a, { cancelledMove: a.move });
++    }
++    a.move = null;
++    const ice=(a.def.behaviorId ?? a.def.character_id)==="pyro_f" && a.ground;
++    a.airDash = !a.ground;
++    const cruiseStat = Math.max(a.def.move_speed_ground, a.def.move_speed_air * 1.04);
++    const cruiseScale = physicsOf(a).bdCruiseScale ?? 3.60;
++    a.impulse
++      .copy(dir)
++      .normalize()
++      .multiplyScalar(cruiseStat * (ice ? 4.00 : chassis(a) === "knight_x" ? 4.05 : cruiseScale));
++    a.steerRate = 0;
++    // A ground dash skims above the floor long enough for a mobile BR cancel.
++    if (a.ground) a.vel.y = ice ? 0 : 6;
++    else if (a.vel.y < 0) {
++      // Ease out of a descent, with enough clearance to finish a low BD into BR.
++      const height = a.pos.y - (w.terrain.height?.(a.pos, a.pos) ?? 0);
++      const clearance = Math.max(0, Math.min(1, height - .6));
++      a.vel.y = Math.max(-6, .8 * a.vel.y) * clearance;
++    } else a.vel.y = Math.min(a.vel.y, 5);
++    a.ground = ice;
++    if (ice) a.trackEpoch++;
++    movingState(a, "bd");
++    a.bdAttackReadyAt = a.time + BD_ATTACK_DELAY;
++    a.bdStepReadyAt = a.time + Math.max(1, BD_STEP_DELAY + Math.min(0, handlingOf(a).link ?? 0));
++    spend(w, a, dashCost,!a.held.boost);
++    w.emit("dash", a, {frostSprint:ice});
++    return;
++  }
++  const stepExit = a.queue.has("step") && !a.hot && a.boost >= stepCost(a);
++  if (mode === "shield" && !(stepExit && a.motionFrame >= SHIELD_MIN &&
++      w.frame-a.shieldHitFrame >= SHIELD_BLOCK)) {
++    if (w.frame - a.shieldHitFrame < SHIELD_BLOCK || a.motionFrame < SHIELD_MIN) return;
++    if (a.held.up && !a.held.down && !a.hot && a.boost > 0 && a.motionFrame < SHIELD_MAX) spend(w,a,1);
++    else movingState(a, "shieldRecovery");
++    return;
++  }
++  if (mode === "shieldRecovery" && !stepExit) return;
++  const m = a.move;
++  const recoverableWeapon = m && a.moveSpent && !m.nextStage && !m.ultimateName &&
++    a.frame >= m.startup_ticks + m.active_ticks &&
++    a.frame >= m.startup_ticks + m.active_ticks + m.recovery_ticks - 4;
++  if (a.queue.has("shield") && (!m || recoverableWeapon) && !a.spawnGuard && !a.cloak &&
++      (mode === "free" || mode === "coast" || mode === "freefall" || mode === "inertiaJump" ||
++       (mode === "bd" && a.motionFrame >= BD_MIN) || (mode === "stepBrake" && a.motionFrame >= STEP_ATTACK_BRAKE))) {
++    if (m) { w.emit("cancelSnap",a,{cancelledMove:m}); a.move=null; }
++    a.inertiaLanding = false;
++    startShield(a);
++    return;
++  }
++  if (a.hot) return;
++  const stepCancelableMove = !a.move || (!a.move.noStepCancel && (contactMove(a.move) ||
++    a.move.move_id?.startsWith("melee") || a.move.move_id === "special_melee" ||
++    a.move.directional_dash ||
++    (a.moveSpent && !a.move.supportShot && !a.move.ultimateName &&
++      (a.frame >= a.move.startup_ticks + 1 || a.frame >= (a.move.cancel_window_start || a.move.startup_ticks + a.move.active_ticks)))));
++  const canStepFromStep = mode !== "step" || !!a.move || a.motionFrame >= STEP_RECHAIN_FRAME;
++  if (
++    a.queue.has("step") &&
++    stepCancelableMove &&
++    canStepFromStep &&
++    a.time >= a.bdStepReadyAt &&
++    a.boost >= stepCost(a)
++  ) {
++    const cancelledMove = a.move;
++    const rainbow = isRainbowStepMove(cancelledMove);
++    a.lockStepPivot = a.stepSwitchedTarget && a.face.dot(a.stepDirection)<-.65;
++    a.queue.delete("step");
++    a.queue.delete("jump");
++    if (stepDash) a.queuedAxes.set("boost",dir.clone());
++    else a.queue.delete("boost");
++    a.impulse
++      .copy(a.stepDirection.lengthSq() ? a.stepDirection : dir)
++      .normalize()
++      .multiplyScalar(moveSpeed(a) * (rainbow ? 5.50 : 5.10) * (handlingOf(a).step ?? 1));
++    if (cancelledMove) w.emit("cancelSnap", a, { cancelledMove, rainbow });
++    a.move = null;
++    a.trackEpoch++;
++    movingState(a, "step");
++    a.rainbowStep = rainbow;
++    spend(w, a, stepCost(a));
++    w.emit("step", a, { rainbow, cancelledMove });
++    return;
++  }
++  const mobileVolley = a.move?.variant === "emotionFlare" && (mode === "bd" || mode === "coast");
++  const mobileCancelJump = a.move && !plantsFeet(a.move) && !a.turnShotTicks && a.moveSpent &&
++    a.frame >= Math.min(a.move.cancel_window_start || Infinity, a.move.startup_ticks + a.move.active_ticks);
++  if (!a.queue.has("jump") || (a.move && !mobileVolley && !mobileCancelJump)) return;
++  const stepJump = (mode === "step" && a.motionFrame >= STEP_JUMP_FRAME) || mode === "stepBrake";
++  const carryJump = a.inertiaLanding && !a.ground &&
++    (a.vel.x * a.vel.x + a.vel.z * a.vel.z) > (moveSpeed(a) * 1.4) ** 2;
++  if ((mode === "bd" || mode === "coast" || stepJump || carryJump) && a.boost >= costs.inertiaJump) {
++    if (a.move && mobileCancelJump) {
++      w.emit("cancelSnap", a, { cancelledMove: a.move });
++      a.move = null;
++    }
++    a.queue.delete("jump");
++    a.impulse.set(a.vel.x, 0, a.vel.z);
++    // Keep the jump's ballistic carry through the coast cancel window or Step (Fuwaste).
++    if (mode === "coast") a.impulse.divideScalar(a.coastBrakeScale);
++    // A Step hop carries the remaining slide, not a second dash. Never
++    // reconstruct cancelled velocity after a wall or the end of braking.
++    else if (stepJump) a.impulse.clampLength(0, moveSpeed(a) * 2.5);
++    a.impulse.multiplyScalar(handlingOf(a).carry ?? physicsOf(a).inertiaCarry ?? 1);
++    a.vel.y = (stepJump ? 8.2 : 8.8) + airHandling(a) * .2;
++    a.ground = false;
++    movingState(a, "inertiaJump");
++    spend(w, a, costs.inertiaJump,true);
++    w.emit("inertiaJump", a);
++  } else if (
++    a.boost >= costs.jump &&
++    mode === "free" && a.ground
++  ) {
++    if (a.move && mobileCancelJump) {
++      w.emit("cancelSnap", a, { cancelledMove: a.move });
++      a.move = null;
++    }
++    movingState(a);
++    a.queue.delete("jump");
++    a.inertiaLanding = false;
++    a.vel.y = 8.0;
++    a.ground = false;
++    const spendJump = Math.min(a.boost, costs.jump);
++    a.jumpTapSpend += spendJump;
++    spend(w, a, costs.jump,true);
++  } else if (
++    a.boost >= costs.jump &&
++    mode === "freefall" && !a.ground
++  ) {
++    if (a.move && mobileCancelJump) {
++      w.emit("cancelSnap", a, { cancelledMove: a.move });
++      a.move = null;
++    }
++    movingState(a);
++    a.inertiaLanding = true;
++    a.queue.delete("jump");
++    a.vel.y = Math.max(a.vel.y, 0) + 6.4;
++    a.jumpTapSpend += Math.min(a.boost, costs.jump);
++    spend(w, a, costs.jump, true);
++  }
++}
++export function signedHeading(from, to) {
++  return Math.atan2(
++    from.z * to.x - from.x * to.z,
++    from.x * to.x + from.z * to.z,
++  );
++}
++export function turnToward(face, direction, limit, gain = 1) {
++  if (direction.x * direction.x + direction.z * direction.z < 1e-10) return 0;
++  const gap = signedHeading(face, direction);
++  const turn = Math.max(-limit, Math.min(limit, gap * gain));
++  const yaw = Math.atan2(face.x, face.z) + turn;
++  face.set(Math.sin(yaw), 0, Math.cos(yaw));
++  return Math.abs(gap - turn);
++}
++function approach(current, target, by) {
++  return current + Math.max(-by, Math.min(by, target - current));
++}
++const steer = new Vector3();
++function poweredClimb(w, a, cap = physicsOf(a).climbMaxSpeed ?? 8.0) {
++  // Ballistic lift is already paid for. Charge the motor when it adds lift.
++  if (a.vel.y >= cap) return;
++  const fuel = Math.min(2, a.boost);
++  a.vel.y = Math.min(cap, a.vel.y + (physicsOf(a).climbAccel ?? 0.54) * fuel);
++  // A physical first tap can already have fired the airborne motor. Its
++  // first tick counts towards a subsequent double-tap ignition exactly once.
++  if (a.lastJump >= w.frame - 3 && a.mobility === "free") a.jumpTapSpend += Math.min(a.boost, fuel);
++  spend(w, a, fuel, true);
++}
++export function advanceMovement(w, a, held) {
++  const m = a.move,
++    speed = moveSpeed(a),
++    phys = physicsOf(a);
++  if (a.mobility === "shield" || a.mobility === "shieldRecovery") {
++    a.motionFrame++;
++    if (a.mobility === "shield") {
++      a.vel.x *= a.ground ? .65 : .88;
++      a.vel.z *= a.ground ? .65 : .88;
++      if (!a.ground) a.vel.y -= (phys.gravityShield ?? 12) / 60;
++    } else if (!a.ground) a.vel.y -= (phys.gravityAir ?? 23) / 60;
++    return true;
++  }
++  if (!a.ground && a.mobility !== "bd") {
++    // A mobile BR can use the low dash's remaining lift during shooting coast.
++    const skimShot = a.mobility === "coast" && m?.move_id === "main_shot" && !plantsFeet(m) &&
++      a.pos.y - (w.terrain.height?.(a.pos, a.pos) ?? 0) < 1;
++    const gravity = skimShot ? 6 : a.mobility === "freefall" ? (phys.gravityLand ?? 29) : (phys.gravityAir ?? 23);
++    a.vel.y -= gravity / 60;
++  }
++  if (m && a.turnShotTicks && a.frame < m.startup_ticks && !a.ground) a.vel.y = 0;
++  if (a.down || a.stun || a.land) {
++    movingState(a);
++    // Most reactions clear horizontal speed on hit. A launching impact
++    // keeps its impulse through hitstop and scrubs speed as the body lands.
++    // Keep a fraction of actual touchdown velocity for three recovery ticks.
++    // A hit, overheat or the fourth tick plants the feet immediately.
++    if (a.down || a.stun || a.hot || a.landingLength - a.land > 3) a.inertiaLanding = false;
++    const drag = a.down ? (a.ground ? .66 : .96) : a.stun ? .81 : a.inertiaLanding ? .65 : 0;
++    a.vel.x *= drag;
++    a.vel.z *= drag;
++    return false;
++  }
++  if (a.hot && a.mobility === "free") {
++    // Empty boost disables propulsion. Airborne momentum still decays under drag.
++    a.vel.x *= a.ground ? 0 : 0.974;
++    a.vel.z *= a.ground ? 0 : 0.974;
++    return false;
++  }
++  a.motionFrame++;
++  switch (a.mobility) {
++    case "ukemi":
++      a.vel.x *= .96;
++      a.vel.z *= .96;
++      if (a.motionFrame >= 4) movingState(a);
++      return true;
++    case "step": {
++      const pace = 1 - .08 * Math.max(0, a.motionFrame - 5);
++      a.vel.x = a.impulse.x * pace;
++      a.vel.z = a.impulse.z * pace;
++      if (!a.ground) a.vel.y = Math.min(a.vel.y + 0.24, 0);
++      if (a.motionFrame >= STEP_TRAVEL) movingState(a, "stepBrake");
++      return true;
++    }
++    case "stepBrake": {
++      if (!a.ground) {
++        // Keep enough velocity for a late Step jump. Neutral drag takes
++        // over after recovery, with no velocity reconstructed through walls.
++        a.vel.x += (a.axis.x*speed-a.vel.x)*.10;
++        a.vel.z += (a.axis.z*speed-a.vel.z)*.10;
++        a.inertiaLanding=true;
++        if (a.motionFrame >= STEP_BRAKE) movingState(a);
++        return true;
++      }
++      // A held direction carries into normal movement as the foot plants.
++      const stride = !a.hot ? speed : 0;
++      a.vel.x += (a.axis.x * stride - a.vel.x) * .28;
++      a.vel.z += (a.axis.z * stride - a.vel.z) * .28;
++      if (a.motionFrame >= STEP_BRAKE) movingState(a);
++      return true;
++    }
++    case "bd": {
++      // The nozzle turns first; velocity catches up to the thrust heading.
++      const error = a.axis.lengthSq() ? signedHeading(a.impulse, a.axis) : 0;
++      const profile = handlingOf(a);
++      const turnLimit = a.airDash ? (profile.airTurn ?? .095) * 1.45 : (phys.bdTurnRate ?? .125);
++      const targetRate = Math.max(-turnLimit, Math.min(turnLimit, error * .65));
++      a.steerRate += (targetRate - a.steerRate) * (a.airDash ? .52 : .45);
++      const yaw = Math.atan2(a.impulse.x, a.impulse.z) + a.steerRate;
++      const cruise = a.impulse.length();
++      a.impulse.set(Math.sin(yaw) * cruise, 0, Math.cos(yaw) * cruise);
++      // Explosive EXVS-style opening thrust burst before settling into cruise.
++      const baseResponse = chassis(a) === "knight_x" ? .78 : a.motionFrame <= 2 ? .75 : a.motionFrame <= 4 ? .60 : .46;
++      const response = Math.min(1, baseResponse + (a.motionFrame <= 3 ? handlingOf(a).opening ?? 0 : 0));
++      const openingFactor = phys.bdInitialFactor ?? 1.12;
++      const burstSurge = a.motionFrame <= 3 ? openingFactor : a.motionFrame <= 6 ? 1 + (openingFactor - 1) * 0.4 : 1;
++      // Keep the unmodified thrust vector so speed modes can start or expire mid-dash.
++      const pace = (1 - .08 * retreatFraction(a, a.impulse)) * dashScale(a) * burstSurge;
++      a.vel.x += (a.impulse.x * pace - a.vel.x) * response;
++      a.vel.z += (a.impulse.z * pace - a.vel.z) * response;
++      a.vel.y *= 0.82;
++      if (a.motionFrame >= BD_MIN) {
++        const cycle = a.airDash ? profile.airFuelCycle ?? 4 : 5;
++        if (!a.hot && (held.jump || held.boost || a.axis.lengthSq()>.01)) {
++          const chargedTick = a.motionFrame - Math.floor(a.motionFrame / cycle);
++          const discount = economy(a)?.freeBurnEvery;
++          if (a.motionFrame % cycle && (!discount || chargedTick % discount)) spend(w,a,1,!held.boost);
++        } else movingState(a, "coast");
++      }
++      return true;
++    }
++    case "freefall":
++      a.vel.x *= .993;
++      a.vel.z *= .993;
++      return true;
++    case "coast": {
++      if (!a.ground) {
++        // Airborne BD release glides under aerodynamic drag instead of snapping to zero.
++        const airDrag = m ? .988 : a.axis.lengthSq() ? .986 : .978;
++        if (!a.hot && !m && a.axis.lengthSq()) {
++          steer.copy(a.axis).normalize().multiplyScalar(Math.max(speed, Math.hypot(a.vel.x, a.vel.z)));
++          a.vel.x += (steer.x - a.vel.x) * .045 * a.axis.length();
++          a.vel.z += (steer.z - a.vel.z) * .045 * a.axis.length();
++        }
++        a.vel.x *= airDrag;
++        a.vel.z *= airDrag;
++        a.coastBrakeScale *= airDrag;
++        if (a.motionFrame >= COAST) {
++          a.inertiaLanding = true;
++          movingState(a);
++        }
++        return true;
++      }
++      // On ground, moving shots carry through windup then brake cleanly toward walking speed.
++      const remaining = COAST - a.motionFrame;
++      const projected = (a.vel.x * a.axis.x + a.vel.z * a.axis.z) * speed;
++      const speedSq = a.vel.x * a.vel.x + a.vel.z * a.vel.z;
++      const walkShare = speedSq && !a.hot ? Math.max(0, Math.min(1, projected / speedSq)) : 0;
++      const brake = m || a.motionFrame <= (handlingOf(a).coast ?? 4) ? 1 : (remaining + walkShare) / (remaining + 1);
++      a.coastBrakeScale *= brake;
++      const drag = (.984 - .022 * Math.sin(Math.PI * a.motionFrame / COAST)) * brake;
++      a.vel.x *= drag;
++      a.vel.z *= drag;
++      if (a.motionFrame >= COAST) movingState(a);
++      return true;
++    }
++    case "inertiaJump":
++      a.impulse.multiplyScalar(0.992);
++      if (!a.hot && a.axis.lengthSq()) {
++        // Steer the inherited dash momentum; an aligned stick extends the arc.
++        steer.copy(a.axis).normalize().multiplyScalar(Math.max(speed, a.impulse.length()) + .6 * speed);
++        a.impulse.lerp(steer, .05 * a.axis.length());
++      }
++      a.vel.x = a.impulse.x;
++      a.vel.z = a.impulse.z;
++      if (!a.hot && !m && held.jump && !a.jumpControlsBD && a.motionFrame > 5) poweredClimb(w,a,6.8);
++      if (a.ground && a.motionFrame >= 45) movingState(a);
++      return true;
++  }
++  const hard = m && (plantsFeet(m) || a.turnShotTicks);
++  const recovery = m && a.frame >= m.startup_ticks + m.active_ticks;
++  const mobilePrimary = a.ground && m?.move_id==="main_shot" && !hard && !m.supportShot;
++  const pace = m?.walk_fire ? 1 : hard ? 0 : mobilePrimary ? (recovery ? .76 : .86) :
++    m ? (recovery ? 0.22 : 0.58) : 1;
++  // Ground traction brakes an action. In air unpowered movement preserves flight
++  // glide momentum under light aerodynamic decay instead of snapping back to walk speed.
++  if (hard) {
++    const smoothMeleeSlide = contactMove(m) && !m.directional_dash && !m.rush_distance_m &&
++      !a.struckAt.size && (a.frame <= 1 || a.frame >= m.startup_ticks + m.active_ticks);
++    if (smoothMeleeSlide) {
++      // Preserve entry/whiff slide smoothly instead of snapping horizontal speed to 0.
++      const slide = a.ground ? 0.80 : 0.88;
++      a.vel.x *= slide;
++      a.vel.z *= slide;
++      if (!a.ground) a.inertiaLanding = true;
++    } else if (contactMove(m) || m.directional_dash || a.turnShotTicks) {
++      a.vel.x = a.vel.z = 0;
++    } else {
++      const slide = m.ashidomeSlide ?? (a.ground ? .68 : .76);
++      a.vel.x *= slide;
++      a.vel.z *= slide;
++    }
++  } else if (!a.ground && (!m || (!plantsFeet(m) && !a.turnShotTicks)) && a.inertiaLanding) {
++    const stick = a.axis.length();
++    const airSpeed = Math.hypot(a.vel.x, a.vel.z);
++    if (!stick && !m && a.coastUntil && a.time>a.coastUntil) {
++      // Shed a fixed amount of speed per tick, easing the final few ticks.
++      // Use actual velocity so a wall or a hit cannot reintroduce momentum.
++      const drag=1-Math.min(.32,.25*speed/Math.max(.001,airSpeed));
++      a.vel.x *= drag;
++      a.vel.z *= drag;
++    } else if (airSpeed > speed * 1.05) {
++      const airDrag = stick ? .990 : m || a.time<=a.coastUntil ? .982 : .85;
++      a.vel.x *= airDrag;
++      a.vel.z *= airDrag;
++      if (stick) {
++        steer.copy(a.axis).normalize().multiplyScalar(airSpeed * airDrag);
++        a.vel.x += (steer.x - a.vel.x) * .055 * stick;
++        a.vel.z += (steer.z - a.vel.z) * .055 * stick;
++      }
++    } else {
++      const drag = 1 - (m ? .022 : .15) * (1 - stick);
++      a.vel.x = approach(a.vel.x * drag, a.axis.x * speed * pace, .32 * stick);
++      a.vel.z = approach(a.vel.z * drag, a.axis.z * speed * pace, .32 * stick);
++    }
++  } else {
++    const stick = a.axis.length();
++    const drag = a.ground ? 1 : 1 - .026 * (1 - stick);
++    const acceleration = a.ground ? .83 : .3 * stick;
++    a.vel.x = approach(a.vel.x * drag, a.axis.x * speed * pace, acceleration);
++    a.vel.z = approach(a.vel.z * drag, a.axis.z * speed * pace, acceleration);
++  }
++  if (held.jump && !a.jumpControlsBD && !m && !a.ground) {
++    if (a.mobility === "freefall") movingState(a);
++    poweredClimb(w, a, phys.climbMaxSpeed ?? 8.0);
++    return true;
++  }
++  return false;
++}
+diff --git b/web/sfy-schema.js b/web/sfy-schema.js
+new file mode 100644
+index 0000000..414173a
+--- /dev/null
++++ b/web/sfy-schema.js
+@@ -0,0 +1,384 @@
++// Standardized EXVS unit & move authoring schema (60 Hz simulation).
++// New custom characters should use defineUnit() + defineShot() + defineMelee()
++// instead of editing hardcoded per-fighter tables inside engine modules.
++
++export const EXVS_SCHEMA_VERSION = 1;
++
++export const DEFAULT_HANDLING = Object.freeze({
++  opening: 0.08,
++  coast: 4,
++  step: 1.03,
++  carry: 1.02,
++  airTurn: 0.086,
++  airThrust: 1.04,
++  airFuelCycle: 4,
++  ignition: 0,
++  landing: 0,
++});
++
++export const DEFAULT_PHYSICS = Object.freeze({
++  gravityAir: 23,
++  gravityLand: 29,
++  gravityShield: 12,
++  climbAccel: 0.54,
++  climbMaxSpeed: 8.0,
++  bdCruiseScale: 3.60,
++  bdInitialFactor: 1.12,
++  bdTurnRate: 0.125,
++  inertiaCarry: 1.02,
++  meleeTurnRateRad: 0.34,
++});
++
++export function physicsOf(fighterOrDef) {
++  const def = fighterOrDef?.def ?? fighterOrDef;
++  return def?.physics ? { ...DEFAULT_PHYSICS, ...def.physics } : DEFAULT_PHYSICS;
++}
++
++// Official EXVS Awakening (Burst) defaults by type:
++// assault (F: Fighting), blast (S: Shooting), extend (E: Escape/Extend).
++export const DEFAULT_BURST_PROFILES = Object.freeze({
++  assault: Object.freeze({
++    meleeDamageMult: 1.22,
++    rangedDamageMult: 1.02,
++    damageTakenMult: 1.0,
++    downValueMult: 0.9,
++    meleeDownValueMult: 0.7,
++    speedMult: 1.18,
++    redLockMeleeMult: 1.22,
++    redLockRangedMult: 1.08,
++    reloadSpeedMult: 1.15,
++    chargeSpeedMult: 1.15,
++    actionRateMult: 1.15,
++  }),
++  blast: Object.freeze({
++    meleeDamageMult: 1.0,
++    rangedDamageMult: 1.16,
++    damageTakenMult: 1.0,
++    downValueMult: 0.9,
++    speedMult: 1.10,
++    redLockMeleeMult: 1.05,
++    redLockRangedMult: 1.20,
++    reloadSpeedMult: 2.0,
++    chargeSpeedMult: 2.0,
++    actionRateMult: 1.15,
++  }),
++  extend: Object.freeze({
++    meleeDamageMult: 1.05,
++    rangedDamageMult: 1.05,
++    damageTakenMult: 0.72,
++    downValueMult: 0.9,
++    speedMult: 1.07,
++    redLockMeleeMult: 1.10,
++    redLockRangedMult: 1.10,
++    reloadSpeedMult: 1.20,
++    chargeSpeedMult: 1.25,
++    actionRateMult: 1.08,
++  }),
++});
++
++export function burstProfile(fighterOrDef, awakenType) {
++  const def = fighterOrDef?.def ?? fighterOrDef;
++  const type = awakenType ?? def?.awaken_type ?? "assault";
++  const base = DEFAULT_BURST_PROFILES[type] ?? DEFAULT_BURST_PROFILES.assault;
++  const custom = def?.burstProfiles?.[type];
++  return custom ? { ...base, ...custom } : base;
++}
++
++const COST_PRESETS = {
++  1500: { hp_max: 480, boost_max: 210, move_speed_ground: 5.1, move_speed_air: 5.5, awaken_duration_ticks: 600 },
++  2000: { hp_max: 520, boost_max: 225, move_speed_ground: 5.3, move_speed_air: 5.8, awaken_duration_ticks: 600 },
++  2500: { hp_max: 600, boost_max: 250, move_speed_ground: 5.5, move_speed_air: 6.1, awaken_duration_ticks: 600 },
++  3000: { hp_max: 680, boost_max: 280, move_speed_ground: 5.7, move_speed_air: 6.4, awaken_duration_ticks: 600 },
++};
++
++/**
++ * Define a standard EXVS mobile suit / fighter specification.
++ */
++export function defineUnit(spec) {
++  const cost = spec.cost ?? 2500;
++  const preset = COST_PRESETS[cost] ?? COST_PRESETS[2500];
++  return {
++    schemaVersion: EXVS_SCHEMA_VERSION,
++    cost,
++    hp_max: preset.hp_max,
++    boost_max: preset.boost_max,
++    move_speed_ground: preset.move_speed_ground,
++    move_speed_air: preset.move_speed_air,
++    awaken_type: "assault",
++    awaken_max: 100,
++    awaken_duration_ticks: preset.awaken_duration_ticks,
++    red_lock_range_m: 36,
++    red_lock_melee_range_m: 36,
++    visual_color: [0.35, 0.78, 1, 1],
++    npr_rim_color: [0.35, 0.78, 1, 1],
++    npr_shadow_tint: [0.22, 0.28, 0.36, 1],
++    mecha: {},
++    ...spec,
++    handling: { ...DEFAULT_HANDLING, ...(spec.handling ?? {}) },
++    physics: { ...DEFAULT_PHYSICS, ...(spec.physics ?? {}) },
++    moves: { ...(spec.moves ?? {}) },
++  };
++}
++
++// Roster strength reference (2026-12-05). franz_alpha is an ordinary general-purpose unit (an F91-like
++// reference) that served as the yardstick for the 12-05 roster correction: over-tuned characters were
++// brought down toward it, never the other way round. For NEW characters these rows are a reference
++// range, not a cap: balanceEnvelopeIssues() only lists values above it so the author can check them
++// against the over-tuned examples in docs/UNIT_ISSUES_MEMO.md chapter 二 and keep them on purpose.
++// Plain fields are reference upper values (more is stronger); a "<field>_min" entry is a lower bound.
++// 2026-12-06: the sub_shot / special_shot rows were synced to the reference unit's own heavy rail
++// rounds (130 / 140 damage, 0.70 m, 210F / 180F reload), which the 12-05 buff had left outside.
++export const BALANCE_BASELINE = Object.freeze({
++  main_shot: Object.freeze({ damage: 75, projectile_radius_m: 0.38, homing_turn_rate_rad_per_sec: 1.25,
++    homing_end_ticks: 28, homing_max_angle_rad: 0.34, ammo_max: 7, ammo_recover_ticks_min: 150, hitstun_ticks_override: 52 }),
++  sub_shot: Object.freeze({ damage: 130, projectile_radius_m: 0.70, homing_turn_rate_rad_per_sec: 1.10,
++    ammo_max: 2, ammo_recover_ticks_min: 210, red_lock_range_m: 44 }),
++  special_shot: Object.freeze({ damage: 140, projectile_radius_m: 0.70, homing_turn_rate_rad_per_sec: 1.0,
++    ammo_max: 2, ammo_recover_ticks_min: 180, red_lock_range_m: 44 }),
++  charge_shot: Object.freeze({ damage: 136, beam_radius_m: 1.0, shockwave_radius_m: 5.5, shockwave_damage: 34, red_lock_range_m: 44 }),
++  special_melee: Object.freeze({ damage: 75, ammo_max: 1, ammo_recover_ticks_min: 180 }),
++  // Status any move may hand out or gain: per-hit freeze, self lock-break, cloak, blast size, stun.
++  status: Object.freeze({ freeze_duration_ticks: 150, lock_break_duration_ticks: 60, cloak_ticks: 180,
++    shockwave_radius_m: 7, applies_stun_ticks: 76 }),
++});
++
++// Advisory check of a declared unit (def.moves, before combat pacing) against BALANCE_BASELINE.
++// Returns human-readable violations; validateUnitSchema() stays structural, so this never blocks.
++export function balanceEnvelopeIssues(def) {
++  const issues = [];
++  const moves = Object.values(def?.moves ?? {}).filter(Boolean);
++  // A derived round (cancel_derive) must not slip past the envelope: it is checked against
++  // its route slot and against the source move's slot, merged over the route's base move.
++  const derived = moves.flatMap(source => Object.entries(source.cancel_derive ?? {})
++    .map(([route, patch]) => ({route, source: source.move_id, move: {...moves.find(m => m.move_id === route), ...patch}})));
++  for (const [slot, limit] of Object.entries(BALANCE_BASELINE)) {
++    const targets = slot === "status" ? moves
++      : [...moves.filter(m => m.move_id === slot && !m.deriveOnly),
++        ...derived.filter(d => d.route === slot || d.source === slot).map(d => d.move)];
++    for (const [field, bound] of Object.entries(limit)) {
++      const lower = field.endsWith("_min"), name = lower ? field.slice(0, -4) : field;
++      for (const m of targets) {
++        // A round that never spends (no_ammo_cost) has no magazine or cooldown to bound.
++        if (m.no_ammo_cost && /^(ammo_|cooldown_)/.test(name)) continue;
++        const value = m[name];
++        if (typeof value !== "number" || !Number.isFinite(value)) continue;
++        if (lower ? value < bound : value > bound)
++          issues.push(`moves.${slot}.${name}=${value} ${lower ? "<" : ">"} baseline ${bound}`);
++      }
++    }
++  }
++  return issues;
++}
++
++/**
++ * Define a ranged or beam/funnel move with exact 60Hz EXVS timings preserved
++ * (`authoredTiming: true` skips legacy heuristic retiming).
++ * Unset homing and ammo fields default to the Alpha baseline for the slot.
++ */
++export function defineShot(moveId, opts = {}) {
++  const startup = opts.startup_ticks ?? (moveId === "main_shot" ? 7 : 12);
++  const active = opts.active_ticks ?? 4;
++  const recovery = opts.recovery_ticks ?? 18;
++  const primary = moveId === "main_shot";
++  return {
++    move_id: moveId,
++    animation_name: moveId,
++    authoredTiming: opts.authoredTiming ?? true,
++    startup_ticks: startup,
++    active_ticks: active,
++    recovery_ticks: recovery,
++    cancel_window_start: opts.cancel_window_start ?? (startup + active),
++    cancel_window_end: opts.cancel_window_end ?? (startup + active + recovery),
++    cancel_routes: opts.cancel_routes ?? [],
++    switchTargetOnCancel: Boolean(opts.switchTargetOnCancel),
++    breaksRedLockInheritance: Boolean(opts.breaksRedLockInheritance),
++    is_ashidome: Boolean(opts.is_ashidome),
++    projectile_speed_mps: opts.projectile_speed_mps ?? 36,
++    projectile_initial_speed_mps: opts.projectile_initial_speed_mps,
++    projectile_accel_start_ticks: opts.projectile_accel_start_ticks ?? 0,
++    projectile_accel_mps2: opts.projectile_accel_mps2 ?? 0,
++    projectile_max_speed_mps: opts.projectile_max_speed_mps,
++    projectile_range_m: opts.projectile_range_m ?? 60,
++    projectile_radius_m: opts.projectile_radius_m ?? 0.35,
++    red_lock_range_m: opts.red_lock_range_m ?? 36,
++    homing_turn_rate_rad_per_sec: opts.homing_turn_rate_rad_per_sec ?? (primary ? 1.25 : 1.0),
++    homing_pitch_rate_rad_per_sec: opts.homing_pitch_rate_rad_per_sec ?? 0.85,
++    homing_start_ticks: opts.homing_start_ticks ?? 0,
++    homing_end_ticks: opts.homing_end_ticks ?? (primary ? 28 : 26),
++    homing_max_angle_rad: opts.homing_max_angle_rad ?? (primary ? 0.34 : 0.32),
++    stun_kind: opts.stun_kind,
++    refreshes_stun: opts.refreshes_stun,
++    stagger_value: opts.stagger_value,
++    cancel_damage_mult: opts.cancel_damage_mult,
++    cancel_damage_from: opts.cancel_damage_from,
++    chip_hitstop_ticks: opts.chip_hitstop_ticks,
++    hitstop_ticks_override: opts.hitstop_ticks_override,
++    damage: opts.damage ?? 75,
++    down_value: opts.down_value ?? 34,
++    damage_correction_per_hit_pct: opts.damage_correction_per_hit_pct ?? 20,
++    hitstun_ticks_override: opts.hitstun_ticks_override ?? (opts.stun_kind === "heavy" ? 68 : 52),
++    ammo_max: opts.ammo_max ?? (moveId === "charge_shot" ? 0 : 6),
++    ammo_recover_ticks: opts.ammo_recover_ticks ?? (moveId === "charge_shot" ? 0 : 180),
++    cooldown_ticks: opts.cooldown_ticks ?? 10,
++    burst_count: opts.burst_count ?? 1,
++    burst_interval_ticks: opts.burst_interval_ticks ?? 0,
++    burst_spread_angle_deg: opts.burst_spread_angle_deg ?? 0,
++    visual_size_scale: opts.visual_size_scale ?? 1,
++    visual_color: opts.visual_color ?? [0.35, 0.82, 1, 1],
++    burst_alt_visual_color: opts.burst_alt_visual_color ?? [0, 0, 0, 0],
++    // Emitter ports in fighter space: {side, height, reach} in metres. One
++    // entry serves every round; a list gives one port per round or per beam
++    // and wraps for longer bursts. Both beat the animated hand sockets.
++    muzzle_port: opts.muzzle_port,
++    muzzle_ports: opts.muzzle_ports,
++    // Per-ray overrides for beam moves: yaw per ray, radius per ray, dye per
++    // ray, and [wide, thin] cross-section multipliers per ray.
++    beam_spread_offsets_deg: opts.beam_spread_offsets_deg,
++    beam_radii_m: opts.beam_radii_m,
++    beam_colors: opts.beam_colors,
++    beam_cross_section: opts.beam_cross_section,
++    // Sideways launch in degrees (signed like muzzle_port.side) before guidance
++    // bends the round back onto the target. A list follows muzzle_ports.
++    launch_side_deg: opts.launch_side_deg,
++    ...opts,
++  };
++}
++
++/**
++ * Define a melee branch (`neutral`, `front`, `left`, `right`, `back`, `bd`, or `finish`).
++ */
++export function defineMeleeBranch(direction, opts = {}) {
++  const startup = opts.startup_ticks ?? (direction === "back" ? 8 : 9);
++  const active = opts.active_ticks ?? 10;
++  const recovery = opts.recovery_ticks ?? 18;
++  return {
++    move_id: opts.move_id ?? "melee",
++    meleeBranch: direction,
++    authoredTiming: opts.authoredTiming ?? true,
++    startup_ticks: startup,
++    active_ticks: active,
++    recovery_ticks: recovery,
++    cancel_window_start: opts.cancel_window_start ?? (startup + Math.min(4, active)),
++    cancel_window_end: opts.cancel_window_end ?? (startup + active + 10),
++    melee_lunge_speed: opts.melee_lunge_speed ?? 32,
++    melee_lunge_max_range_m: opts.melee_lunge_max_range_m ?? 18,
++    melee_lunge_stop_distance_m: opts.melee_lunge_stop_distance_m ?? 1.25,
++    melee_turn_rate_rad: opts.melee_turn_rate_rad,
++    stun_kind: opts.stun_kind,
++    refreshes_stun: opts.refreshes_stun,
++    stagger_value: opts.stagger_value,
++    cancel_damage_mult: opts.cancel_damage_mult,
++    cancel_damage_from: opts.cancel_damage_from,
++    chip_hitstop_ticks: opts.chip_hitstop_ticks,
++    travel: opts.travel ?? (direction === "back"
++      ? { distance: -2.8, start: 0.4, end: 0.2 }
++      : { limit: 7.5, exit: -1.3, arc: 0, start: 1.05, end: 0.28 }),
++    melee_hitbox_forward_m: opts.melee_hitbox_forward_m ?? 1.4,
++    melee_hitbox_radius_m: opts.melee_hitbox_radius_m ?? 1.2,
++    red_lock_range_m: opts.red_lock_range_m ?? 36, // EXVS：格斗红锁与射击红锁同源，红锁内必前进
++    ammo_max: opts.ammo_max ?? 0,
++    ammo_recover_ticks: opts.ammo_recover_ticks ?? 0,
++    cooldown_ticks: opts.cooldown_ticks ?? 0,
++    damage: opts.damage ?? 65,
++    down_value: opts.down_value ?? 20,
++    damage_correction_per_hit_pct: opts.damage_correction_per_hit_pct ?? 15,
++    lifesteal_pct: opts.lifesteal_pct ?? 0,
++    hitstun_ticks_override: opts.hitstun_ticks_override ?? 32,
++    hitstop_ticks_override: opts.hitstop_ticks_override ?? 4,
++    melee_followup: opts.melee_followup ?? "hit",
++    visual_size_scale: opts.visual_size_scale ?? 1,
++    visual_color: opts.visual_color ?? [0.35, 0.82, 1, 1],
++    burst_alt_visual_color: opts.burst_alt_visual_color ?? [0, 0, 0, 0],
++    ...opts,
++  };
++}
++
++/**
++ * Define a primary `melee` slot with optional directional branches
++ * (`front`, `left`, `right`, `back`, `bd`) and chained follow-up stages.
++ */
++export function defineMelee(opts = {}) {
++  const base = defineMeleeBranch("neutral", {
++    meleeBranch: undefined,
++    startup_ticks: opts.startup_ticks ?? 9,
++    active_ticks: opts.active_ticks ?? 6,
++    recovery_ticks: opts.recovery_ticks ?? 16,
++    ...opts,
++  });
++  if (opts.branches) base.branches = opts.branches;
++  return base;
++}
++
++/**
++ * Define a utility, counter, shield, cloak, or buff move (`damage: 0` skills
++ * never trigger melee lunge chasing).
++ */
++export function defineUtilityMove(moveId = "special_melee", opts = {}) {
++  const startup = opts.startup_ticks ?? 6;
++  const active = opts.active_ticks ?? 12;
++  const recovery = opts.recovery_ticks ?? 18;
++  return {
++    move_id: moveId,
++    animation_name: moveId,
++    authoredTiming: opts.authoredTiming ?? true,
++    startup_ticks: startup,
++    active_ticks: active,
++    recovery_ticks: recovery,
++    cancel_window_start: opts.cancel_window_start ?? (startup + active),
++    cancel_window_end: opts.cancel_window_end ?? (startup + active + recovery),
++    damage: opts.damage ?? 0,
++    down_value: opts.down_value ?? 0,
++    ammo_max: opts.ammo_max ?? 1,
++    ammo_recover_ticks: opts.ammo_recover_ticks ?? 240,
++    cooldown_ticks: opts.cooldown_ticks ?? 30,
++    visual_size_scale: opts.visual_size_scale ?? 1,
++    visual_color: opts.visual_color ?? [0.35, 0.82, 1, 1],
++    burst_alt_visual_color: opts.burst_alt_visual_color ?? [0, 0, 0, 0],
++    ...opts,
++  };
++}
++
++/**
++ * Validate a unit definition and report structural errors early when registering custom fighters.
++ */
++export function validateUnitSchema(def) {
++  const errors = [];
++  if (!def || typeof def !== "object") return ["Unit definition must be an object"];
++  if (!def.character_id) errors.push("Missing unit.character_id");
++  if (!Number.isFinite(def.hp_max) || def.hp_max <= 0) errors.push("hp_max must be > 0");
++  if (!Number.isFinite(def.boost_max) || def.boost_max <= 0) errors.push("boost_max must be > 0");
++  if (!def.moves?.main_shot) errors.push("Missing moves.main_shot");
++  if (!def.moves?.melee) errors.push("Missing moves.melee");
++  for (const [slot, move] of Object.entries(def.moves ?? {})) {
++    if (!move || typeof move !== "object") {
++      errors.push(`moves.${slot} must be an object`);
++      continue;
++    }
++    if (!Number.isFinite(move.startup_ticks) || move.startup_ticks < 1)
++      errors.push(`moves.${slot}.startup_ticks must be >= 1`);
++    if (!Number.isFinite(move.active_ticks) || move.active_ticks < 1)
++      errors.push(`moves.${slot}.active_ticks must be >= 1`);
++  }
++  return errors;
++}
++
++/**
++ * Normalize a custom unit definition before combat preparation so it carries
++ * safe defaults without requiring hardcoded entries in engine tables.
++ */
++export function normalizeCustomUnit(def) {
++  if (!def || !def.schemaVersion) return def;
++  const moves = { ...(def.moves ?? {}) };
++  if (moves.melee && !moves.melee_2) {
++    moves.melee_2 = { ...moves.melee, move_id: "melee_2", animation_name: "melee_2", meleeBranch: undefined };
++  }
++  if (moves.melee_2 && !moves.melee_3) {
++    moves.melee_3 = { ...moves.melee_2, move_id: "melee_3", animation_name: "melee_3", damage: Math.round((moves.melee_2.damage || 70) * 1.3), down_value: 100 };
++  }
++  return {
++    ...def,
++    handling: { ...DEFAULT_HANDLING, ...(def.handling ?? {}) },
++    physics: { ...DEFAULT_PHYSICS, ...(def.physics ?? {}) },
++    moves,
++  };
++}
+diff --git a/web/skill-choreography.js b/web/skill-choreography.js
+index 787edbf..dbb8db4 100644
+--- a/web/skill-choreography.js
++++ b/web/skill-choreography.js
+@@ -152,6 +152,36 @@ export function scoreFor(rig, m) {
+   return branchPhrases[m.variant] || skillBook[rig][m.meleePose || m.presentationSlot || m.move_id];
+ }
+ export const skillBook = {
++  franz_alpha:{
++    main_shot:phrase("chamber lead check","fold guard rest",flick,float,1,.74),
++    charge_shot:phrase("chamber lead check","fold guard rest",brace,hover,1,.98),
++    sub_shot:phrase("chamber lead open","fold cover guard",brace,recoil,1,1.06),
++    special_shot:phrase("chamber lead open","fold cover guard",brace,recoil,1,1.06),
++    melee:phrase("draw cross open","cover guard rest",draw,carve,1,.96),
++    melee_2:phrase("open rise high","fold check back",rise,crosswind,-1,1.02),
++    melee_3:phrase("high cut low","open fan fold",crush,dive,1,1.10),
++    special_melee:phrase("chamber lead check","fold guard rest",slip,recoil,1,1.0),
++  },
++  aa_zeus: {
++    main_shot: phrase("chamber lead check", "fold guard rest", flick, float, 1, 0.76),
++    charge_shot: phrase("chamber open reach", "chamber open reach", brace, thrust, 1, 1.08),
++    sub_shot: phrase("guard cast fold", "open across check", fan, hover, -1, 0.94),
++    special_shot: phrase("guard open reach", "guard open reach", brace, hover, 1, 1.06),
++    melee: phrase("chamber stab lead", "cover guard rest", lunge, thrust, 1, 0.98),
++    melee_2: phrase("open rise high", "fold check back", rise, crosswind, -1, 1.02),
++    melee_3: phrase("high cut low", "open fan fold", crush, dive, 1, 1.12),
++    special_melee: phrase("chamber lead check", "fold guard rest", slip, recoil, 1, 1.0),
++  },
++  dingirsu: {
++    main_shot: phrase("chamber stab lead", "guard check rest", brace, hover, 1, 0.92),
++    charge_shot: phrase("low open rest", "cover guard rest", cast, hover, 1, 0.90),
++    sub_shot: phrase("low check rest", "guard cover rest", cast, float, 1, 0.85),
++    special_shot: phrase("high cut low", "guard check fold", crush, dive, 1, 1.12),
++    melee: phrase("chamber stab lead", "guard cover check", lunge, thrust, 1, 1.04),
++    melee_2: phrase("across open high", "guard lead check", sweep, crosswind, -1, 1.06),
++    melee_3: phrase("high cut low", "cover guard rest", crush, dive, 1, 1.16),
++    special_melee: phrase("chamber stab lead", "cover guard rest", lunge, thrust, 1, 1.14),
++  },
+   doubao:{
+     main_shot:phrase("chamber flick lead","guard fold rest",flick,float,1,.84),
+     charge_shot:phrase("low rise stab","low lead open",rise,vault,1,1.16),
+diff --git a/web/view.js b/web/view.js
+index c357ef5..3c33118 100644
+--- a/web/view.js
++++ b/web/view.js
+@@ -540,7 +540,7 @@ export class View extends ArenaTerrain {
+     const compact = this.mobile && this.quality <= 1, team = this.teamAtlases;
+     const pending = (armorModel(url)
+       ? raw
+-      : loadFighterLods(raw, url.startsWith("ex/"))
++      : loadFighterLods(raw, url.startsWith("ex/") || /[/](franz_alpha|aa_zeus|dingirsu)[.]glb$/.test(url))
+     ).then(async asset => {
+       if (compact) await fitMobileAtlases(asset.scene,pixels);
+       else if (team) await fitTeamAtlases(asset.scene);
+@@ -620,7 +620,7 @@ export class View extends ArenaTerrain {
+     // SkeletonUtils clones a skeleton per primitive. GLTF meshes using the
+     // same skin still share their inverse-bind array and the same cloned bones.
+     // One palette per actor also serves that actor's shadow and split passes.
+-    const contacts=!custom && !definition.behaviorId ? clothContacts(caps,id) : null;
++    const contacts=!custom && !definition.isMecha && !definition.behaviorId ? clothContacts(caps,id) : null;
+     const palettes = new Map();
+     model.updateMatrixWorld(true);
+     model.traverse((n) => {
+diff --git a/web/weapons.js b/web/weapons.js
+index 027ee3c..f75761f 100644
+--- a/web/weapons.js
++++ b/web/weapons.js
+@@ -1,3 +1,4 @@
++import {moveHooks as srwMove,weaponHooks as srwWeapon} from "./sfy-hooks.js";
+ import {carve} from "./skating.js";
+ import {leadPlume} from "./frostwing.js";
+ import {setIceWheel,advanceIceWheel,confirmFrostShot,drawIceTether,frostFlightRange} from "./frostblade-weapons.js";
+@@ -754,6 +755,17 @@ function queueVolley(w,a,b,m,delay,options) {
+     dueFrame:a.frame+delay,...options});
+ }
+ export function dispatch(w, a, b, m) {
++  const release=srwMove(m).release;
++  if(release){
++    a.shotDamageScale=shotPower(a,m);
++    return release(w,a,b,m,{aim:aim.bind(null,w),muzzle});
++  }
++  if(m.variant==="alphaRetreatVolley" || m.variant==="zeusRushVolley"){
++    const count=m.burst_count ?? 1;
++    for(let i=0;i<count;i++)queueVolley(w,a,b,m,(m.dashFireDelay ?? Math.floor(m.active_ticks/2))+i*(m.burst_interval_ticks ?? 0),
++      {index:i,yaw:(i-(count-1)/2)*(m.burst_spread_angle_deg ?? 0)});
++    return;
++  }
+   if (m.variant==="spiritBurst" || m.variant==="artsCrossfire") {
+     fireSpiritVolley(w,a,b,m,false);
+     queueVolley(w,a,b,m,spiritVolleyDelay(m));
+@@ -1476,6 +1488,8 @@ function blockedBeforeClash(w,s,time) {
+   return !!firstWard(w,s,s.pos,distance,s.radius,true,true) || !!guardClone(w,s,s.pos,distance,true);
+ }
+ function update(w, s, path) {
++  const advance=srwWeapon(s).advance;
++  if(advance)return advance(w,s,s.age++,{splashVisible,damageCover});
+   const { a, b, m, pos } = s,
+     t = s.age++;
+   switch (s.type) {

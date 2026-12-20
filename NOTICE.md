@@ -5,3 +5,5 @@
 角色、音乐、美术、字体及其他第三方内容归各自权利人所有。请查看 game/assets/credits 和 game/vendor/THREE-LICENSE.txt，便携版中对应 runtime/game/dist/assets/credits 和 runtime/game/dist/THREE-LICENSE.txt。原项目许可不替代第三方内容授权。
 
 本演示分支另引入 SwordElucidator 的 Aurora Circuit 2026.12.20.6（08275d5）中豆包、荧、雪代（大）的资源和战斗定义，以及奶蛙调度、空滑转向和单剑模型处理代码。SRW-C 对角色包组织、战斗接口与显示方式作了适配。原作许可和第三方内容说明同上。
+
+本分支的覆盖包基于 SwordElucidator/AuroraCircuit 08275d5。SFY-BIT 修改战斗、移动、接力、武装、动画、界面和角色包，使用范围同上。覆盖包中的许可文件为 SFY-LICENSE，官方项目根目录保留 LICENSE。
