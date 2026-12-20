@@ -18,5 +18,7 @@
   "web/input.js": "74737f48e77655f7b7a99d9d71889c0089501033262eac2653f4841c691fb6a3",
   "web/music-library.js": "d2276145656a4066011e64eba36374e460358fca4c9cf63f27486fdde03abb54",
   "web/survival/items.js": "8605c967cc9314eeed9ffd4331a5d66e6c9f73dc9c6b42e96a7c3d41970e00c8",
+  "web/skill-fx.js": "afa0ef828a837fd2a9718e11c54abec0eb3093cfccfc12ea3bb9c2df84fded74",
+  "web/weapon-art.js": "ffdbf8dab5faf65ea8dd8e276be700eee68a8e852e49e79c1b264af859312687",
   "scripts/official-source.mjs": "cba7c2060f94eb1e51bbe62a45e6a9e99662e3e29929f057fd926056e36bf178"
 }

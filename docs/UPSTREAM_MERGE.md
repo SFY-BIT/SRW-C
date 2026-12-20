@@ -40,7 +40,7 @@ git switch --detach 08275d52e64ee371283e2ac5d697920106a09c8f
 git lfs pull
 ```
 
-将[覆盖包](upstream/SRW-C-08275d5.zip)解压至这个干净目录，保留官方其余文件。官方源码 ZIP 中可能只有 LFS 指针，缺少实际模型会导致载入失败。请先提交或另存已有改动。覆盖包 SHA-256 为 `252c7a8c1e194aeaf19223d6d54bbb8cee3f0508f8c39cb1e672c84bc740e586`。
+将[覆盖包](upstream/SRW-C-08275d5.zip)解压至这个干净目录，保留官方其余文件。官方源码 ZIP 中可能只有 LFS 指针，缺少实际模型会导致载入失败。请先提交或另存已有改动。覆盖包 SHA-256 为 `3eed8f75e3be89817bbf3038e619aa36958a758f504389b8291de614f60afb9d`。
 
 ```sh
 npm ci
@@ -65,7 +65,7 @@ node verify-sfy.mjs
 npm start
 ```
 
-[生成器](../tools/merge-official.mjs)校验 18 个官方 Web 脚本、联机摘要脚本和包目录索引的内容摘要，拒绝已有输出路径。后续官方更新应先重审差异。直接审代码可看 [engine.patch](upstream/engine.patch)，其中不含独立的三机资源目录与 SRW-C 曲库音频，单独应用时还需要从覆盖包取出 `assets/packages/sfy`、`assets/audio/srw` 和 SFY 署名、许可文件。覆盖包已包含补丁结果与双曲库（官方 BGM / SRW-C 曲库），两种方法任选其一。
+[生成器](../tools/merge-official.mjs)校验 20 个官方 Web 脚本、联机摘要脚本和包目录索引的内容摘要，拒绝已有输出路径。后续官方更新应先重审差异。丁吉尔苏的弹体、地刺、盾枪突进特效与强化装置由 [dingirsu-presentation.mjs](../tools/dingirsu-presentation.mjs) 单独打补丁，新增 `web/srw/dingirsu-fx.js` 与 `web/srw/enhancement-gear.js`，并把原 CS 槽改为展示「后＋特射 · 奏鸣解放」的冷却与强化剩余时间。直接审代码可看 [engine.patch](upstream/engine.patch)，其中不含独立的三机资源目录与 SRW-C 曲库音频，单独应用时还需要从覆盖包取出 `assets/packages/sfy`、`assets/audio/srw` 和 SFY 署名、许可文件。覆盖包已包含补丁结果与双曲库（官方 BGM / SRW-C 曲库），两种方法任选其一。
 
 ## 4. 第二版的接入边界
 

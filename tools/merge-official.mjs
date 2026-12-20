@@ -1,4 +1,5 @@
 import {installCore} from "./install-srw-core.mjs";
+import {dingirsuPresentation} from "./dingirsu-presentation.mjs";
 import fs from "node:fs";
 import {resolve,dirname,relative,isAbsolute,sep} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -192,6 +193,8 @@ export function battleSong(stage, preferredTrack = "auto", pack = DEFAULT_BGM_PA
   return {track, entry:0};
 }`);
 edits.set("web/music-library.js",web("music-library"));
+// Dingirsu's payload art, ground spears, rush FX and enhancement rig.
+for(const [name,data] of dingirsuPresentation({read:name=>edits.get(name)??read(resolve(root,name)),web}))edits.set(name,data);
 installCore({edits,web,edit,json:name=>JSON.parse(read(resolve(game,name)))});
 const digestFile="scripts/official-source.mjs";
 const kernelDirs=[...new Set([...edits.keys()].filter(p=>p.startsWith("web/srw/")).map(p=>p.slice(0,p.lastIndexOf("/")+1)))].sort();

@@ -559,7 +559,7 @@ index 85950cc..77d29b0 100644
      if (w.f.length===4) {
        const focus=this.focusWounded(w,a,input);
 diff --git a/web/armament-hud.js b/web/armament-hud.js
-index e1f46fa..614571b 100644
+index e1f46fa..b88558a 100644
 --- a/web/armament-hud.js
 +++ b/web/armament-hud.js
 @@ -13,6 +13,9 @@ import { skillIconUrl, preloadSkillIcons } from "./ui-skin.js";
@@ -582,6 +582,91 @@ index e1f46fa..614571b 100644
      frostwing:["切冰","横断","落月"],
      frostblade:["切冰","横断","落月"],
      skate:["切冰","换足横切","冰弧落剑"],
+@@ -330,7 +336,8 @@ export function makeArmamentHud(panel, actor, player, touchButtons) {
+         const move = kit[key];
+         const {tile,icon,caption}=weaponTile(key);
+         weaponIcon(tile,icon,key,move,a.def.character_id,!!a.form);
+-        const label = kit===a.def.glideKit && key==="main_shot" ? t("空滑 · 主射") :
++        const label = move.variant==="dingirsuEnhance" ? t("后+特射") :
++          kit===a.def.glideKit && key==="main_shot" ? t("空滑 · 主射") :
+           move.variant==="phantomLight" ? t("特格 · 常态") : move.variant==="harmonicaRush" ? t("特格 · 满帆") :
+           key === "melee" ? t("格斗") : t(slotLabels[key]);
+         const title = t(move.hudName) || (kit===a.def.phantomKit && t(move.name)) || titles.get(key);
+@@ -348,13 +355,13 @@ export function makeArmamentHud(panel, actor, player, touchButtons) {
+             tile.title+=" · "+t(a.meleeChargeMove.name);
+             tile.setAttribute("aria-label",tile.title);
+           }
+-        } else if (key === "charge_shot") {
++        } else if (key === "charge_shot" && !move.hudOnly) {
+           caption.insertAdjacentHTML("beforeend",`<span class="cs-gauge" role="progressbar" aria-label="${t("CS 蓄力")}" aria-valuemin="0" aria-valuemax="100"><i></i></span>`);
+           cs = caption.lastChild;
+         }
+         const ammo=tile.lastChild;
+         let reload;
+-        if(move.variant==="harmonicaRush" || move.variant==="mepeShieldSweep" || (move.ammo_max && move.ammo_recover_ticks && !move.triggers_mecha_form_toggle)){
++        if(move.variant==="dingirsuEnhance" || move.variant==="harmonicaRush" || move.variant==="mepeShieldSweep" || (move.ammo_max && move.ammo_recover_ticks && !move.triggers_mecha_form_toggle)){
+           reload=document.createElement("i");reload.className="weapon-reload";reload.setAttribute("aria-hidden","true");tile.append(reload);
+         }
+         panel.append(tile);
+@@ -368,7 +375,7 @@ export function makeArmamentHud(panel, actor, player, touchButtons) {
+     // The first flash (or replacing the command) reveals the live gauge.
+     const waitingLauncher=kit.charge_shot?.variant==="zoomLauncher" && a.queue.has("charge_shot");
+     const shownCharge = waitingLauncher || (a.move?.variant==="zoomLauncher" && !a.moveSpent) ? 100 : full;
+-    if (shownCharge !== lastCharge) {
++    if (cs && shownCharge !== lastCharge) {
+       cs.firstChild.style.transform = "scaleX("+shownCharge/100+")";
+       cs.setAttribute("aria-valuenow",String(shownCharge));
+       cs.classList.toggle("charging",shownCharge>0);
+@@ -395,12 +402,18 @@ export function makeArmamentHud(panel, actor, player, touchButtons) {
+       } else if(reload){
+         const r=a.ammo[key];reload.hidden=r.n>=kit[key].ammo_max;
+         let fraction=r.reload/(r.reloadTicks ?? kit[key].ammo_recover_ticks);
++        if(m.variant==="dingirsuEnhance"){
++          if(a.dingirsuEnhanceTicks>0){reload.hidden=false;fraction=a.dingirsuEnhanceTicks/(m.enhanceDurationTicks??720);}
++          else if(a.dingirsuEnhanceCooldown>0){reload.hidden=false;const maxCd=a.dingirsuEnhanceCooldownMax||m.enhanceInitCooldownTicks||720;fraction=1-a.dingirsuEnhanceCooldown/maxCd;}
++          else reload.hidden=true;
++        }
+         if(m.variant==="meridianSync" && a.syncTicks)fraction=a.syncTicks/m.syncDuration;
+         if(m.variant==="mepe" && a.mepeTicks)fraction=a.mepeTicks/MEPE_TICKS;
+         if(m.variant==="saberSpin" && a.move===m && a.frame>=m.startup_ticks && a.frame<m.startup_ticks+m.active_ticks)
+           fraction=1-(a.frame-m.startup_ticks)/m.active_ticks;
+         if(!reload.hidden)reload.style.transform="scaleX("+Math.min(1,fraction)+")";
+       }
++      if (m.variant==="dingirsuEnhance") write(slotLabel, a.dingirsuEnhanceTicks > 0 ? t("强化中") : t("后+特射"));
+       const route = band && a.move?.chainStep ? a.move : null;
+       const unlimited = m.triggers_mecha_form_toggle || !m.ammo_max;
+       if (key==="melee" && a.meleeChargeMove?.triggers_mecha_form_toggle && (a.form || a.formCD)) write(ammo,((a.form || a.formCD)/60).toFixed(1)+"s");
+@@ -430,6 +443,11 @@ export function makeArmamentHud(panel, actor, player, touchButtons) {
+         if (tile.dataset.vsbr!==stock) tile.dataset.vsbr=stock;
+       }
+       else if (m.variant==="saberSpin" && a.move===m && a.frame>=m.startup_ticks && a.frame<m.startup_ticks+m.active_ticks) write(ammo,t("盾"));
++      else if (m.variant==="dingirsuEnhance") {
++        if (a.dingirsuEnhanceTicks > 0) write(ammo,(a.dingirsuEnhanceTicks/60).toFixed(1)+"s");
++        else if (a.dingirsuEnhanceCooldown > 0) write(ammo,(a.dingirsuEnhanceCooldown/60).toFixed(1)+"s");
++        else write(ammo,t("就绪"));
++      }
+       else write(ammo,route ? route.chainStep+"/"+route.chainLength : unlimited ? "∞" : String(a.ammo[follow].n));
+       if (band) {
+         if (meleeCs) {
+@@ -478,7 +496,8 @@ export function makeArmamentHud(panel, actor, player, touchButtons) {
+           tile.setAttribute("aria-label",tile.title);
+         }
+       }
+-      const chargeSlot = key === "charge_shot";
++      const enhanceSlot = m.variant === "dingirsuEnhance";
++      const chargeSlot = key === "charge_shot" && !enhanceSlot;
+       const shownRoutes = chargeSlot ? routes : shown;
+       const canLink = !!shownRoutes && shownRoutes.includes(key);
+       // Shooting burst can spend stocked rounds before the ordinary cooldown ends.
+@@ -487,7 +506,7 @@ export function makeArmamentHud(panel, actor, player, touchButtons) {
+       const usable = meleeBranch || followup || emptyGlide ||
+         ((!chargeSlot || (full === 100 && !a.spawnGuard)) && a.available(follow,selected,canLink || (chargeSlot && canChargeCancel(a.move))));
+       const linked = !!meleeBranch || (canLink && usable);
+-      weaponReadiness(tile,usable,linked,moveId===follow,followup,!emptyGlide);
++      weaponReadiness(tile,usable,linked,enhanceSlot ? (a.dingirsuEnhanceTicks > 0 || a.move?.variant === "dingirsuEnhance") : moveId===follow,followup,!emptyGlide);
+       if(button)touchStock(button,stock,ammo.textContent,usable,linked);
+     }
+   }
 diff --git a/web/audio.js b/web/audio.js
 index 44c6929..561ddd7 100644
 --- a/web/audio.js
@@ -4207,6 +4292,46 @@ index 787edbf..dbb8db4 100644
    doubao:{
      main_shot:phrase("chamber flick lead","guard fold rest",flick,float,1,.84),
      charge_shot:phrase("low rise stab","low lead open",rise,vault,1,1.16),
+diff --git a/web/skill-fx.js b/web/skill-fx.js
+index dc93f3a..7568e69 100644
+--- a/web/skill-fx.js
++++ b/web/skill-fx.js
+@@ -21,6 +21,7 @@ import { fingerPosition } from "./melody-art.js";
+ import { beamOrigin, prismSightTarget, sniperLanes } from "./weapons.js";
+ import { CHARGE_TICKS } from "./combat.js";
+ import {buildParalysis,placeParalysis} from "./paralysis-fx.js";
++import { buildDingirsuEnhancement, buildDingirsuFaceFlash, placeDingirsuAura } from "./srw/dingirsu-fx.js";
+ 
+ const tau = Math.PI * 2;
+ const clamp = n => Math.max(0, Math.min(1, n));
+@@ -311,6 +312,11 @@ export function buildSkillFx(id,finisherRig,definition) {
+   if (id==="rin") buildSpiritAura(fx);
+   if(finisherRig)prepareFinisherArmament(fx,finisherRig);
+   root.add(fx.glint,fx.guard,fx.breakShards,fx.seal,fx.bind,fx.frost,fx.drain,...fx.emitters);
++  if (id==="dingirsu") {
++    fx.dingirsuEnhance=buildDingirsuEnhancement();
++    fx.dingirsuFaceFlash=buildDingirsuFaceFlash();
++    root.add(fx.dingirsuEnhance.group,fx.dingirsuFaceFlash.g);
++  }
+   root.visible=false;
+   return fx;
+ }
+@@ -560,13 +566,14 @@ export function placeSkillFx(cur,a,state,world,actor=a,reducedMotion=false,orbit
+   const wingMove=m && (m.ultimateName || m.is_beam || m.move_id==="special_melee" || m.variant==="crimsonStep" || m.swordStroke==="uppercut");
+   const winged=cur.rig.id==="knight_x" && !a.cloak && (a.awake || wingMove);
+   const shielding = a.mobility === "shield";
+-  fx.root.visible=!a.dead && !a.down && !!(actor.arts?.emotion || (actor.arts && (a.time<actor.arts.chantUntil || a.time-actor.arts.flashAt<20)) || cur.rig.id==="meridian" || a.mepeTicks || a.spiritTicks || m || shielding || winged || bit || a.frozen || paralyzed || draining || a.broken || a.distracted || a.dispirited || priming);
++  fx.root.visible=!a.dead && !a.down && !!(actor.arts?.emotion || (actor.arts && (a.time<actor.arts.chantUntil || a.time-actor.arts.flashAt<20)) || cur.rig.id==="meridian" || (cur.rig.id==="dingirsu" && (a.dingirsuEnhanceTicks ?? 0) > 0) || a.mepeTicks || a.spiritTicks || m || shielding || winged || bit || a.frozen || paralyzed || draining || a.broken || a.distracted || a.dispirited || priming);
+   if (!fx.root.visible) return;
+   if (m?.finisherRig && !m.snowStop) placeFinisherArmament(cur,a);
+   if (a.spiritTicks) placeSpiritAura(fx,a,rim,reducedMotion,cur.root.rotation.y);
+   if (m?.element && moveFighter(actor,m)==="gi_lumine") placeTravelerCast(cur,a);
+   if (actor.arts) placeAmiyaArts(cur,a,actor);
+   if (cur.rig.id==="meridian") spatialCast(cur,a,reducedMotion ? undefined : orbit);
++  if (cur.rig.id==="dingirsu") placeDingirsuAura(cur,a,reducedMotion);
+   if (cur.rig.id==="caster_a" && !a.stun) placeSeleneCast(cur,a);
+   if (m?.swordStroke==="crescent") placeCrimsonCrescent(fx,a.frame,m);
+   if (winged) {
 diff --git b/web/srw/ai-profile.js b/web/srw/ai-profile.js
 new file mode 100644
 index 0000000..32bfdb3
@@ -9205,6 +9330,813 @@ index 0000000..7433ff5
 +  const corrected=Math.min(room,scaled)+Math.max(0,scaled-room)/4;
 +  return Math.max(0,Math.ceil(corrected-1e-9));
 +}
+diff --git b/web/srw/dingirsu-fx.js b/web/srw/dingirsu-fx.js
+new file mode 100644
+index 0000000..c7fb601
+--- /dev/null
++++ b/web/srw/dingirsu-fx.js
+@@ -0,0 +1,801 @@
++import * as T from "three";
++
++const forward = new T.Vector3(0, 0, 1);
++const clamp = (n) => Math.max(0, Math.min(1, n));
++const SPEAR_LIFE = 26;
++
++function axialProfile(points, sides) {
++  return new T.LatheGeometry(points.map(([radius, z]) => new T.Vector2(radius, z)), sides)
++    .rotateX(Math.PI / 2);
++}
++
++const lanceSocket = axialProfile([[.045,-1.20],[.085,-1.13],[.10,-.79],[.19,-.68],[.18,-.26]], 8);
++const lanceHead = axialProfile([[.43,-.30],[.46,-.25],[.40,-.17],[.23,.22],[.065,.53],[0,.59]], 12);
++const lanceCollar = axialProfile([[.32,-.75],[.43,-.70],[.43,-.65],[.38,-.61]], 12);
++const lanceTip = axialProfile([[0,.47],[.07,.51],[.06,.56],[0,.64]], 8);
++const bronze = new T.Color(0x9c6131), paleGold = new T.Color(0xf7d696);
++const lanceHeadPos = lanceHead.getAttribute("position"), lanceHeadColors = [];
++const facet = new T.Color();
++for (let i = 0; i < lanceHeadPos.count; i++) {
++  const angle = Math.atan2(lanceHeadPos.getY(i),lanceHeadPos.getX(i));
++  const highlight = .28 + .38 * clamp((lanceHeadPos.getZ(i) + .30) / .89) + .19 * Math.cos(4 * angle);
++  facet.copy(bronze).lerp(paleGold,highlight);
++  lanceHeadColors.push(facet.r,facet.g,facet.b);
++}
++lanceHead.setAttribute("color",new T.Float32BufferAttribute(lanceHeadColors,3));
++
++function lanceLatticeGeometry() {
++  const vertices = [], sides = 12;
++  for (let i = 0; i < sides; i += 2) {
++    const left = i * Math.PI * 2 / sides, right = (i + 2) * Math.PI * 2 / sides;
++    for (const [theta, z] of [[left,-.64],[right,-.32],[right,-.64],[left,-.32]]) {
++      vertices.push(Math.cos(theta) * .405, Math.sin(theta) * .405, z);
++    }
++  }
++  return new T.BufferGeometry().setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
++}
++
++function lanceWaveGeometry() {
++  const vertices = [], colors = [];
++  const warm = new T.Color(0xf6d898), violet = new T.Color(0x9479b6);
++  function vertex(theta, r, z, color, alpha) {
++    vertices.push(Math.cos(theta) * r, Math.sin(theta) * r, z);
++    colors.push(color.r, color.g, color.b, alpha);
++  }
++  // Four thin swept fins make the width of the shockwave readable in profile.
++  for (let fin = 0; fin < 4; fin++) {
++    const angle = fin * Math.PI / 2 + Math.PI / 4;
++    for (let i = 0; i < 5; i++) {
++      const a = angle + .68 * i / 5, b = a + .68 / 5;
++      vertex(a, .47, -.20, warm, .17);
++      vertex(a, 1, -.60, violet, 0);
++      vertex(b, .82, -.47, warm, .77);
++      vertex(a, .47, -.20, warm, .17);
++      vertex(b, .82, -.47, warm, .77);
++      vertex(b, .47, -.20, warm, .17);
++    }
++    vertex(angle + .18, .24, -1.46, violet, 0);
++    vertex(angle, .47, -.63, warm, .61);
++    vertex(angle + .23, .51, -.43, warm, .10);
++  }
++  return new T.BufferGeometry()
++    .setAttribute("position", new T.Float32BufferAttribute(vertices, 3))
++    .setAttribute("color", new T.Float32BufferAttribute(colors, 4));
++}
++
++const lanceLattice = lanceLatticeGeometry();
++const lanceWave = lanceWaveGeometry();
++
++export function dingirsuConeArt() {
++  const group = new T.Group();
++  const body = new T.MeshBasicMaterial({ color: 0x342735, transparent: true, depthWrite: false });
++  const brass = new T.MeshBasicMaterial({ color: 0xf0c275, transparent: true, depthWrite: false });
++  const head = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
++  const tip = new T.MeshBasicMaterial({ color: 0xa7e4ea, transparent: true, depthWrite: false });
++  const wires = new T.LineBasicMaterial({ color: 0xffda8e, transparent: true, depthWrite: false });
++  const wave = new T.MeshBasicMaterial({
++    vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, forceSinglePass: true,
++  });
++  group.add(new T.Mesh(lanceSocket, body), new T.Mesh(lanceHead, head),
++    new T.Mesh(lanceCollar, brass), new T.Mesh(lanceTip, tip),
++    new T.LineSegments(lanceLattice, wires), new T.Mesh(lanceWave, wave));
++  group.userData.dingirsuCone = { body, brass, head, tip, wires, wave };
++  return group;
++}
++
++export function placeDingirsuCone(obj, s) {
++  const { body, brass, head, tip, wires, wave } = obj.userData.dingirsuCone;
++  obj.position.copy(s.pos);
++  obj.quaternion.setFromUnitVectors(forward, s.dir);
++  obj.rotateZ((s.age ?? 0) * .045);
++  const r = s.radius ?? .27;
++  obj.scale.set(r, r, .99 + .42 * r);
++  const fade = clamp((1 - s.distance / s.limit) / .22);
++  body.opacity = .66 * fade;
++  brass.opacity = fade;
++  head.opacity = .97 * fade;
++  tip.opacity = .90 * fade;
++  wires.opacity = .93 * fade;
++  wave.opacity = .66 * fade;
++}
++
++const visorCoreLength = 1.95;
++const beamCore = axialProfile([[0,-visorCoreLength],[.06,-1.68],[.155,-1.22],[.202,-.68],[.202,.06],[.143,.29],[0,.45]], 8)
++  .scale(1,.72,1);
++const beamSleeve = axialProfile([[0,-visorCoreLength],[.108,-1.69],[.21,-1.15],[.257,-.62],[.257,.08],[.174,.31],[0,.44]], 8)
++  .scale(1,.73,1);
++const beamWake = axialProfile([[0,-1],[.043,-.70],[.087,-.48],[.13,-.21],[.17,0]], 8)
++  .scale(1,.70,1);
++const beamWakeColors = [], beamWakePos = beamWake.getAttribute("position");
++const ice = new T.Color(0x9fe7fa);
++for (let i = 0; i < beamWakePos.count; i++) {
++  const t = clamp(1 + beamWakePos.getZ(i));
++  beamWakeColors.push(ice.r, ice.g, ice.b, Math.sqrt(t) * .54);
++}
++beamWake.setAttribute("color", new T.Float32BufferAttribute(beamWakeColors, 4));
++
++export function dingirsuFaceBeamArt() {
++  const group = new T.Group();
++  const body = new T.Group();
++  const core = new T.Mesh(beamCore,
++    new T.MeshBasicMaterial({ color: 0xe3fcff, toneMapped: false }));
++  const sleeve = new T.Mesh(beamSleeve,
++    new T.MeshBasicMaterial({ color: 0x54c6e2, opacity: .34, transparent: true, depthWrite: false }));
++  const wake = new T.Mesh(beamWake,
++    new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
++  body.add(core, sleeve);
++  group.add(body, wake);
++  group.userData.dingirsuFaceBeam = { body, wake };
++  return group;
++}
++
++export function placeDingirsuFaceBeam(obj, s) {
++  obj.position.copy(s.pos);
++  obj.quaternion.setFromUnitVectors(forward, s.dir);
++  const { body, wake } = obj.userData.dingirsuFaceBeam;
++  // The beam grows forward on release without leaving its full tail behind the visor.
++  const flown = Math.max(.04,(s.age ?? 0) * (s.speed ?? 85) / 60);
++  body.scale.z = Math.min(1,flown / visorCoreLength);
++  wake.scale.z = Math.min(3.60,flown);
++}
++
++// 特射：地裂纵列长矛引导线（实际柱体爆发由 wave 事件驱动）。
++export function dingirsuSpearLineArt(s) {
++  const group = new T.Group();
++  const track = new T.Mesh(
++    new T.PlaneGeometry(0.48, 1),
++    new T.MeshBasicMaterial({
++      color: 0xa46eff,
++      transparent: true,
++      opacity: 0.55,
++      depthWrite: false,
++      side: T.DoubleSide,
++      toneMapped: false,
++    }),
++  );
++  track.rotation.x = -Math.PI / 2;
++  track.position.y = 0.04;
++  group.add(track);
++  group.userData.spearTrack = track;
++  return group;
++}
++
++export function placeDingirsuSpearLine(obj, s) {
++  const track = obj.userData.spearTrack;
++  if (!track) return;
++  const dist = Math.max(0.5, s.origin?.distanceTo(s.pos) ?? 1);
++  obj.position.copy(s.origin ?? s.pos).lerp(s.pos, 0.5);
++  obj.position.y = (s.origin?.y ?? s.pos.y) + 0.04;
++  obj.quaternion.setFromUnitVectors(forward, s.dir);
++  track.scale.set(1, dist, 1);
++  const endTick = (s.count - 1) * s.interval + 6;
++  track.material.opacity = 0.52 * clamp((endTick - (s.age ?? 0)) / 8);
++}
++
++// 从 dingirsu.glb 抽出真实 Dingirsu_Lance 同款长枪网格，旋转为枪尖朝 +Y 竖直破土而出。
++let cachedLanceTemplate = null;
++
++export function registerDingirsuLanceTemplate(modelRoot) {
++  if (cachedLanceTemplate || !modelRoot) return cachedLanceTemplate;
++  const lanceNode = modelRoot.getObjectByName("Dingirsu_Lance");
++  if (!lanceNode) return null;
++
++  const box = new T.Box3();
++  const meshes = [];
++  lanceNode.traverse((child) => {
++    if (child.isMesh && child.geometry) {
++      meshes.push(child);
++      child.geometry.computeBoundingBox();
++      if (child.geometry.boundingBox) box.union(child.geometry.boundingBox);
++    }
++  });
++  if (!meshes.length || box.isEmpty()) return null;
++
++  const center = new T.Vector3();
++  box.getCenter(center);
++  const zMin = box.min.z;
++
++  const tpl = new T.Group();
++  for (const src of meshes) {
++    const geom = src.geometry.clone();
++    geom.deleteAttribute("skinIndex");
++    geom.deleteAttribute("skinWeight");
++    // 居中 X/Y，把枪尾对齐到地下一小段，再绕 X 转 -90° 让原 +Z 枪尖直指向 +Y 天空。
++    geom.translate(-center.x, -center.y, -(zMin + 0.36));
++    geom.rotateX(-Math.PI / 2);
++    geom.computeBoundingSphere();
++
++    const rawMat = Array.isArray(src.material) ? src.material[0] : src.material;
++    const mat = rawMat ? rawMat.clone() : new T.MeshBasicMaterial({ color: 0xe6be5c });
++    mat.transparent = true;
++    mat.opacity = 1;
++    const m = new T.Mesh(geom, mat);
++    tpl.add(m);
++  }
++  tpl.scale.setScalar(1.38);
++  cachedLanceTemplate = tpl;
++  return cachedLanceTemplate;
++}
++
++function buildFallbackLanceMesh() {
++  const g = new T.Group();
++  const mat = new T.MeshBasicMaterial({
++    color: 0xe6be5c,
++    transparent: true,
++    opacity: 0.96,
++    toneMapped: false,
++  });
++  const m = new T.Mesh(new T.ConeGeometry(0.26, 3.4, 8), mat);
++  m.position.y = 1.65;
++  g.add(m);
++  return g;
++}
++
++// 从地面破土突出的丁吉尔苏同款长枪爆发特效（wave 事件）。
++export function dingirsuSpearBurst(e, modelRoot = null) {
++  if (e.type !== "wave" || e.move?.variant !== "dingirsuGroundSpear") return null;
++  if (modelRoot) registerDingirsuLanceTemplate(modelRoot);
++
++  const mesh = new T.Group();
++  mesh.position.copy(e.pos);
++  if (e.move && e.a?.face) {
++    mesh.rotation.y = Math.atan2(e.a.face.x, e.a.face.z);
++  }
++
++  let spear;
++  if (cachedLanceTemplate) {
++    spear = new T.Group();
++    for (const part of cachedLanceTemplate.children) {
++      const m = new T.Mesh(part.geometry, part.material.clone());
++      spear.add(m);
++    }
++    spear.scale.copy(cachedLanceTemplate.scale);
++  } else {
++    spear = buildFallbackLanceMesh();
++  }
++  // 略微前倾穿刺姿态
++  spear.rotation.x = 0.09;
++
++  const aura = new T.Mesh(
++    new T.ConeGeometry(0.54, 3.2, 10, 1, true),
++    new T.MeshBasicMaterial({
++      color: 0x9966ff,
++      transparent: true,
++      opacity: 0.42,
++      blending: T.AdditiveBlending,
++      depthWrite: false,
++      side: T.DoubleSide,
++      toneMapped: false,
++    }),
++  );
++  aura.position.y = 1.45;
++  const ring = new T.Mesh(
++    new T.RingGeometry(0.45, Math.max(0.85, (e.radius ?? 1.15) * 0.95), 20),
++    new T.MeshBasicMaterial({
++      color: 0xffd26b,
++      transparent: true,
++      opacity: 0.78,
++      depthWrite: false,
++      side: T.DoubleSide,
++      toneMapped: false,
++    }),
++  );
++  ring.rotation.x = -Math.PI / 2;
++  ring.position.y = 0.05;
++  mesh.add(spear, aura, ring);
++  return {
++    mesh,
++    dingirsuSpear: true,
++    start: e.frame ?? 0,
++    spear,
++    baseScaleY: spear.scale.y,
++    aura,
++    ring,
++    radius: e.radius ?? 1.15,
++  };
++}
++
++export function tickDingirsuSpear(f, frame) {
++  const age = frame - f.start;
++  if (age < 0) return true;
++  if (age > SPEAR_LIFE) return false;
++  const rise = clamp(age / 4.5);
++  const fade = clamp((SPEAR_LIFE - age) / 10);
++  f.spear.position.y = -1.65 * (1 - rise);
++  f.spear.scale.y = f.baseScaleY * (0.45 + 0.55 * rise);
++  f.spear.traverse((child) => {
++    if (child.isMesh && child.material) child.material.opacity = fade;
++  });
++  f.aura.scale.set(1 + 0.22 * (1 - fade), 0.35 + 0.65 * rise, 1 + 0.22 * (1 - fade));
++  f.aura.position.y = 1.45 * (0.35 + 0.65 * rise);
++  f.aura.material.opacity = 0.42 * fade;
++  f.ring.scale.setScalar(0.55 + 0.65 * rise);
++  f.ring.material.opacity = 0.78 * fade;
++  return true;
++}
++
++function babelLatticeGeometry() {
++  const vertices = [], colors = [];
++  const dark = new T.Color(0x3e2c42), brass = new T.Color(0xb07838), gold = new T.Color(0xe6bc70);
++  const tiers = 4, bays = 6;
++  function vertex(t, height, color) {
++    const angle = -.86 + t * Math.PI * 2.4;
++    const radius = .82 - .50 * t;
++    vertices.push(radius * Math.cos(angle), t * 1.38 + height, radius * .73 * Math.sin(angle));
++    colors.push(color.r, color.g, color.b);
++  }
++  function strip(a, b, lowA, highA, lowB, highB, color) {
++    vertex(a, lowA, color);
++    vertex(b, lowB, color);
++    vertex(b, highB, color);
++    vertex(a, lowA, color);
++    vertex(b, highB, color);
++    vertex(a, highA, color);
++  }
++  // Dark plates alternate with open brass trusses around a tapered spine.
++  for (let tier = 0; tier < tiers; tier++) {
++    const halfHeight = .108 - .011 * tier;
++    const bay = .95 / (tiers * bays);
++    for (let i = 0; i < bays; i++) {
++      const a = tier / tiers + i * bay;
++      const b = a + bay;
++      const mid = (a + b) * .5;
++      if ((i + tier) % 3 === 0) {
++        strip(a,b,-halfHeight*.88,halfHeight*.88,-halfHeight*.88,halfHeight*.88,dark);
++        strip(a,b,-.016,.012,-.016,.012,brass);
++      } else {
++        strip(a,mid,-halfHeight,-halfHeight+.022,halfHeight-.022,halfHeight,brass);
++        strip(mid,b,halfHeight-.022,halfHeight,-halfHeight,-halfHeight+.022,brass);
++      }
++      strip(a,b,halfHeight-.012,halfHeight+.012,halfHeight-.012,halfHeight+.012,gold);
++      strip(a,b,-halfHeight-.014,-halfHeight+.012,-halfHeight-.014,-halfHeight+.012,brass);
++    }
++  }
++  return new T.BufferGeometry()
++    .setAttribute("position", new T.Float32BufferAttribute(vertices,3))
++    .setAttribute("color", new T.Float32BufferAttribute(colors,3));
++}
++
++const babelLattice = babelLatticeGeometry();
++const babelSpine = new T.LatheGeometry([
++  new T.Vector2(.09,0), new T.Vector2(.16,.09), new T.Vector2(.12,.21),
++  new T.Vector2(.07,1.05), new T.Vector2(.041,1.35), new T.Vector2(0,1.47),
++], 6);
++const babelBase = new T.CylinderGeometry(.33,.40,.075,8).translate(0,-.03,0);
++const babelHeight = 2.0, babelScale = .56;
++
++export function buildDingirsuEnhancement() {
++  const group = new T.Group();
++  const lattice = new T.Mesh(babelLattice, new T.MeshBasicMaterial({
++    vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, forceSinglePass: true,
++  }));
++  const base = new T.Mesh(babelBase, new T.MeshBasicMaterial({
++    color: 0xa57a45, transparent: true, depthWrite: false,
++  }));
++  const spine = new T.Mesh(babelSpine, new T.MeshBasicMaterial({
++    color: 0x4d3c4a, transparent: true, depthWrite: false,
++  }));
++  const filament = new T.Mesh(new T.CylinderGeometry(.011,.024,1.39,5).translate(0,.71,0),
++    new T.MeshBasicMaterial({ color: 0xf8d598, transparent: true, depthWrite: false }));
++  group.position.set(1.34, babelHeight, -.24);
++  group.scale.setScalar(babelScale);
++  group.add(base, spine, lattice, filament);
++  group.visible = false;
++  return { group, lattice, base, spine, filament };
++}
++
++export function buildDingirsuFaceFlash() {
++  const g = new T.Group();
++  const gem = new T.Mesh(new T.OctahedronGeometry(.095), new T.MeshBasicMaterial({
++    color: 0xc2fbff, transparent: true, depthWrite: false, toneMapped: false,
++  }));
++  gem.scale.set(1.4,.54,.65);
++  const slit = new T.Mesh(new T.PlaneGeometry(.36,.024), new T.MeshBasicMaterial({
++    color: 0x76d2e3, transparent: true, depthWrite: false, side: T.DoubleSide, forceSinglePass:true,
++  }));
++  g.add(gem,slit);
++  return { g, gem, slit };
++}
++
++const facePos = new T.Vector3();
++const rootRotation = new T.Quaternion();
++
++// 特格一段用盾撞：曲弧状圣盾前撞护罩与蓝金冲击气浪。
++function buildShieldBashWave() {
++  const g = new T.Group();
++  const arc = new T.Mesh(
++    new T.CylinderGeometry(1.05, 1.15, 1.35, 18, 1, true, -Math.PI * 0.38, Math.PI * 0.76),
++    new T.MeshBasicMaterial({
++      color: 0x5cbbd0,
++      transparent: true,
++      opacity: 0.34,
++      depthWrite: false,
++      side: T.DoubleSide,
++      forceSinglePass: true,
++      toneMapped: false,
++    }),
++  );
++  const rim = new T.Mesh(
++    new T.TorusGeometry(0.92, 0.055, 8, 24),
++    new T.MeshBasicMaterial({
++      color: 0xe2ba64,
++      transparent: true,
++      opacity: 0.58,
++      depthWrite: false,
++      toneMapped: false,
++    }),
++  );
++  const edgeWave = new T.Mesh(
++    new T.RingGeometry(0.75, 1.12, 22),
++    new T.MeshBasicMaterial({
++      color: 0x9ddce7,
++      transparent: true,
++      opacity: 0.32,
++      depthWrite: false,
++      side: T.DoubleSide,
++      forceSinglePass: true,
++      toneMapped: false,
++    }),
++  );
++  g.add(arc, rim, edgeWave);
++  return { g, arc, rim, edgeWave };
++}
++
++// 特格二段用骑枪撞：枪尖高速紫金钻破音爆锥与双螺旋气浪。
++function buildLanceChargeCone() {
++  const g = new T.Group();
++  const coneGeo = new T.ConeGeometry(0.68, 2.35, 18, 1, true);
++  coneGeo.rotateX(Math.PI / 2);
++  const innerGeo = new T.ConeGeometry(0.32, 1.95, 12);
++  innerGeo.rotateX(Math.PI / 2);
++
++  const outer = new T.Mesh(
++    coneGeo,
++    new T.MeshBasicMaterial({
++      color: 0xa075d7,
++      transparent: true,
++      opacity: 0.38,
++      depthWrite: false,
++      side: T.DoubleSide,
++      forceSinglePass: true,
++      toneMapped: false,
++    }),
++  );
++  const inner = new T.Mesh(
++    innerGeo,
++    new T.MeshBasicMaterial({
++      color: 0xe6bf70,
++      transparent: true,
++      opacity: 0.58,
++      depthWrite: false,
++      toneMapped: false,
++    }),
++  );
++  const swirlA = new T.Mesh(
++    new T.TorusGeometry(0.56, 0.04, 6, 20),
++    new T.MeshBasicMaterial({
++      color: 0xe9c97a,
++      transparent: true,
++      opacity: 0.54,
++      depthWrite: false,
++      toneMapped: false,
++    }),
++  );
++  const swirlB = new T.Mesh(
++    new T.TorusGeometry(0.78, 0.032, 6, 20),
++    new T.MeshBasicMaterial({
++      color: 0xbf9ddf,
++      transparent: true,
++      opacity: 0.42,
++      depthWrite: false,
++      toneMapped: false,
++    }),
++  );
++  swirlA.position.z = -0.35;
++  swirlB.position.z = -0.82;
++  g.add(outer, inner, swirlA, swirlB);
++  return { g, outer, inner, swirlA, swirlB };
++}
++
++// 后格挑空后插在骑枪上上下突刺：随枪尖高频闪烁的紫金穿刺星环与上下突刺气痕。
++function buildImpaleThrustFx() {
++  const g = new T.Group();
++  const ring = new T.Mesh(
++    new T.TorusGeometry(0.52, 0.045, 6, 20),
++    new T.MeshBasicMaterial({
++      color: 0xffe07d,
++      transparent: true,
++      opacity: 0.86,
++      blending: T.AdditiveBlending,
++      depthWrite: false,
++      toneMapped: false,
++    }),
++  );
++  const streak = new T.Mesh(
++    new T.CylinderGeometry(0.10, 0.24, 1.85, 10, 1, true),
++    new T.MeshBasicMaterial({
++      color: 0xb17eff,
++      transparent: true,
++      opacity: 0.65,
++      blending: T.AdditiveBlending,
++      depthWrite: false,
++      side: T.DoubleSide,
++      toneMapped: false,
++    }),
++  );
++  g.add(ring, streak);
++  return { g, ring, streak };
++}
++
++// 二段无盾骑枪突刺：金紫三刃高速尾迹（类似 zeusWake）。
++const WAKE_SECTIONS = 10;
++const WAKE_LIFE = 22;
++const rushBlades = [
++  [1.24, -0.25, 0.10, new T.Color(0x8053bc), new T.Color(0xecc387)],
++  [1.24, 0.25, 0.10, new T.Color(0x8053bc), new T.Color(0xecc387)],
++  [1.06, 0, 0.14, new T.Color(0xd5983f), new T.Color(0xf0d399)],
++];
++
++function rushWakeGeometry() {
++  const geometry = new T.BufferGeometry(), index = [];
++  const count = WAKE_SECTIONS * rushBlades.length * 3;
++  geometry.setAttribute("position", new T.BufferAttribute(new Float32Array(count * 3), 3).setUsage(T.DynamicDrawUsage));
++  geometry.setAttribute("color", new T.BufferAttribute(new Float32Array(count * 4), 4).setUsage(T.DynamicDrawUsage));
++  for (let s = 0; s < WAKE_SECTIONS - 1; s++) for (let b = 0; b < rushBlades.length; b++) {
++    const n = (b * WAKE_SECTIONS + s) * 3;
++    index.push(n, n + 3, n + 1, n + 1, n + 3, n + 4, n + 1, n + 4, n + 2, n + 2, n + 4, n + 5);
++  }
++  geometry.setIndex(index);
++  return geometry;
++}
++
++export function dingirsuRushWake(e) {
++  if (e.type !== "active" || e.move?.variant !== "dingirsuLanceCharge") return null;
++  const mesh = new T.Mesh(
++    rushWakeGeometry(),
++    new T.MeshBasicMaterial({
++      vertexColors: true,
++      transparent: true,
++      depthWrite: false,
++      side: T.DoubleSide,
++      forceSinglePass: true,
++      toneMapped: false,
++    }),
++  );
++  mesh.frustumCulled = false;
++  mesh.renderOrder = 3;
++  mesh.visible = false;
++  return {
++    mesh,
++    dingirsuWake: true,
++    a: e.a,
++    start: e.frame ?? 0,
++    last: 0,
++    path: Array.from({ length: WAKE_SECTIONS }, () => e.a.pos.clone()),
++  };
++}
++
++export function tickDingirsuWake(f, frame) {
++  const a = f.a, age = frame - f.start;
++  if (age < 0 || age > WAKE_LIFE || a.dead || a.down) return false;
++  const head = Math.min(Math.floor(age), WAKE_SECTIONS - 1);
++  if (age <= WAKE_SECTIONS - 1) { f.path[head].copy(a.pos); f.last = head; }
++  const tail = f.last;
++  if (tail < 1) { f.mesh.visible = false; return true; }
++  const { position, color } = f.mesh.geometry.attributes;
++  const fade = Math.min(1, (WAKE_LIFE - age) / 10);
++  const back = a.launchDir?.lengthSq() ? a.launchDir : a.face;
++  const nx = -back.z, nz = back.x;
++  for (let row = 0; row <= tail; row++) {
++    const p = row === tail ? a.pos : f.path[row];
++    const t = 1 - row / tail, width = (1 - t) * (1 - t);
++    for (const [b, [height, side, radius, edge, ridge]] of rushBlades.entries()) {
++      for (const [k, sign] of [-1, 0, 1].entries()) {
++        const i = (b * WAKE_SECTIONS + row) * 3 + k;
++        const lateral = side + sign * radius * (0.35 + width);
++        position.setXYZ(i, p.x + nx * lateral, p.y + height, p.z + nz * lateral);
++        const tint = sign ? edge : ridge;
++        color.setXYZW(i, tint.r, tint.g, tint.b, (sign ? 0.25 : 0.68) * width * fade);
++      }
++    }
++  }
++  position.needsUpdate = color.needsUpdate = true;
++  f.mesh.geometry.setDrawRange(0, tail * rushBlades.length * 12);
++  f.mesh.visible = true;
++  return true;
++}
++
++// 一段盾撞（蓝金盾冲击圈）与二段枪突（紫金穿刺星爆）的命中差异化特效。
++export function dingirsuChargeImpact(e) {
++  if (e.type !== "hit") return null;
++  const variant = e.move?.variant;
++  if (variant !== "dingirsuShieldRush" && variant !== "dingirsuLanceCharge") return null;
++  const mesh = new T.Group();
++  mesh.position.copy(e.pos);
++  mesh.scale.setScalar(0.76);
++  const facing = e.attacker?.face;
++  if (facing) mesh.rotation.y = Math.atan2(facing.x, facing.z);
++
++  if (variant === "dingirsuShieldRush") {
++    const outer = new T.Mesh(
++      new T.RingGeometry(0.65, 1.45, 24),
++      new T.MeshBasicMaterial({
++        color: 0x62deff,
++        transparent: true,
++        opacity: 0.54,
++        depthWrite: false,
++        side: T.DoubleSide,
++        forceSinglePass: true,
++        toneMapped: false,
++      }),
++    );
++    const inner = new T.Mesh(
++      new T.TorusGeometry(0.85, 0.07, 8, 24),
++      new T.MeshBasicMaterial({
++        color: 0xffd966,
++        transparent: true,
++        opacity: 0.66,
++        depthWrite: false,
++        toneMapped: false,
++      }),
++    );
++    mesh.add(outer, inner);
++    return { mesh, dingirsuImpact: true, kind: "shield", start: e.frame ?? 0, life: 16, outer, inner };
++  }
++
++  const crossA = new T.Mesh(
++    new T.PlaneGeometry(3.2, 0.28),
++    new T.MeshBasicMaterial({
++      color: 0xffe488,
++      transparent: true,
++      opacity: 0.66,
++      depthWrite: false,
++      side: T.DoubleSide,
++      forceSinglePass: true,
++      toneMapped: false,
++    }),
++  );
++  const crossB = new T.Mesh(new T.PlaneGeometry(0.28, 3.2), crossA.material.clone());
++  const shock = new T.Mesh(
++    new T.RingGeometry(0.75, 1.85, 24),
++    new T.MeshBasicMaterial({
++      color: 0xa46eff,
++      transparent: true,
++      opacity: 0.50,
++      depthWrite: false,
++      side: T.DoubleSide,
++      forceSinglePass: true,
++      toneMapped: false,
++    }),
++  );
++  mesh.add(crossA, crossB, shock);
++  return { mesh, dingirsuImpact: true, kind: "lance", start: e.frame ?? 0, life: 20, crossA, crossB, shock };
++}
++
++export function tickDingirsuImpact(f, frame) {
++  const age = frame - f.start;
++  if (age < 0) return true;
++  if (age > f.life) return false;
++  const t = age / f.life;
++  const fade = clamp(1 - t);
++  if (f.kind === "shield") {
++    const s = 0.65 + 1.22 * t;
++    f.outer.scale.setScalar(s);
++    f.outer.material.opacity = 0.54 * fade;
++    f.inner.scale.setScalar(0.55 + 1.25 * t);
++    f.inner.material.opacity = 0.66 * fade;
++  } else {
++    const s = 0.75 + 1.25 * t;
++    f.crossA.scale.set(s, 1.2 - 0.5 * t, 1);
++    f.crossA.rotation.z = t * 0.45;
++    f.crossA.material.opacity = 0.66 * fade;
++    f.crossB.scale.set(1.2 - 0.5 * t, s, 1);
++    f.crossB.rotation.z = t * 0.45;
++    f.crossB.material.opacity = 0.66 * fade;
++    f.shock.scale.setScalar(0.7 + 1.35 * t);
++    f.shock.material.opacity = 0.50 * fade;
++  }
++  return true;
++}
++
++export function placeDingirsuAura(cur, a, reducedMotion) {
++  const activeTicks = a.dingirsuEnhanceTicks ?? 0;
++  const casting = a.move?.variant === "dingirsuEnhance" && !a.stun;
++  const m = a.move;
++  const faceFiring = m?.variant === "dingirsuFaceBeam" && !a.stun &&
++    a.frame >= m.startup_ticks - 6 && a.frame < m.startup_ticks + 5;
++  const shieldRush = m?.variant === "dingirsuShieldRush" && !a.stun && !a.down &&
++    a.frame >= 4 && a.frame < m.startup_ticks + m.active_ticks;
++  const lanceRush = m?.variant === "dingirsuLanceCharge" && !a.stun && !a.down &&
++    a.frame >= 3 && a.frame < m.startup_ticks + m.active_ticks;
++  const airImpale = (m?.variant === "dingirsuGrappleHold" || m?.variant === "dingirsuGrappleLift") &&
++    !a.stun && !a.down && a.frame >= m.startup_ticks && a.frame < m.startup_ticks + m.active_ticks;
++
++  const fx = cur.skillFx;
++  if (activeTicks > 0 || casting) {
++    const { group, lattice, base, spine, filament } = fx.dingirsuEnhance;
++    const fade = activeTicks > 0 ? clamp(activeTicks / 22) : clamp((a.frame + 1) / m.startup_ticks);
++    group.visible = true;
++    group.scale.y = babelScale * (casting && !activeTicks && !reducedMotion ? .52 + .48 * fade : 1);
++    group.position.y = babelHeight + (reducedMotion ? 0 : .035 * Math.sin(a.time * .058));
++    group.rotation.y = reducedMotion ? .18 : .18 + .11 * Math.sin(a.time * .038);
++    lattice.material.opacity = .56 * fade;
++    base.material.opacity = .42 * fade;
++    spine.material.opacity = .5 * fade;
++    const pulse = reducedMotion ? 1 : .8 + .2 * Math.sin(a.time * .075);
++    filament.material.opacity = .34 * pulse * fade;
++  }
++
++  if (faceFiring) {
++    const flash = fx.dingirsuFaceFlash;
++    const muzzle = cur.weaponMuzzles?.find(node => node.name === "MuzzleFace");
++    const headNode = muzzle ?? cur.rig.headfront ?? cur.rig.head;
++    if (headNode) {
++      flash.g.position.copy(cur.root.worldToLocal(headNode.getWorldPosition(facePos)));
++      if (!muzzle) flash.g.position.z += .06;
++      headNode.getWorldQuaternion(flash.g.quaternion);
++      flash.g.quaternion.premultiply(cur.root.getWorldQuaternion(rootRotation).invert());
++    } else {
++      flash.g.position.set(0, 1.72, 0.18);
++    }
++    const offset = a.frame - m.startup_ticks;
++    const power = offset < 0 ? clamp(1 + offset / 7) : clamp(1 - offset / 5);
++    flash.g.visible = power > 0.02;
++    flash.g.scale.setScalar(.64 + .36 * power);
++    flash.gem.material.opacity = .76 * power;
++    flash.slit.material.opacity = .52 * power;
++  }
++
++  if (shieldRush) {
++    const shield = fx.dingirsuShieldWave ??= (() => {
++      const wfx = buildShieldBashWave();
++      fx.root.add(wfx.g);
++      return wfx;
++    })();
++    const ramp = clamp((a.frame - 3) / Math.max(1, m.startup_ticks - 2));
++    const endFade = clamp((m.startup_ticks + m.active_ticks - a.frame) / 6);
++    const w = ramp * endFade;
++    shield.g.visible = w > 0.02;
++    shield.g.position.set(0, 1.15, 0.86);
++    shield.g.scale.setScalar(0.66 + 0.23 * w);
++    shield.arc.material.opacity = 0.34 * w;
++    shield.rim.material.opacity = 0.58 * w;
++    shield.edgeWave.material.opacity = 0.32 * w;
++    shield.edgeWave.position.z = 0.12 + 0.18 * Math.sin(a.frame * 0.55);
++  }
++
++  if (lanceRush) {
++    const lance = fx.dingirsuLanceCone ??= (() => {
++      const lfx = buildLanceChargeCone();
++      fx.root.add(lfx.g);
++      return lfx;
++    })();
++    const w = clamp((a.frame - 2) / Math.max(1, m.startup_ticks)) *
++      clamp((m.startup_ticks + m.active_ticks - a.frame) / 5);
++    lance.g.visible = w > 0.02;
++    lance.g.position.set(-0.20, 1.24, 1.95);
++    lance.g.rotation.z = reducedMotion ? 0 : a.frame * 0.36;
++    lance.g.scale.set(0.72 * w, 0.72 * w, 0.9 * w);
++    lance.outer.material.opacity = 0.38 * w;
++    lance.inner.material.opacity = 0.58 * w;
++    lance.swirlA.material.opacity = 0.54 * w;
++    lance.swirlB.material.opacity = 0.42 * w;
++    cur.palette.skillRim.value.set(0.32, 0.18, 0.53, 0.31 * w);
++  }
++
++  if (airImpale) {
++    const imp = fx.dingirsuImpaleFx ??= (() => {
++      const ifx = buildImpaleThrustFx();
++      fx.root.add(ifx.g);
++      return ifx;
++    })();
++    const jab = m.variant === "dingirsuGrappleLift" ? Math.sin((a.frame - m.startup_ticks) * 0.98) : 0.6;
++    const pulse = 0.7 + 0.5 * Math.abs(jab);
++    imp.g.visible = true;
++    imp.g.position.set(-0.22, 1.35 + 0.48 * jab, 1.28);
++    imp.g.rotation.set(0.35 - 0.55 * jab, 0, a.frame * 0.3);
++    imp.g.scale.setScalar(pulse);
++    imp.ring.material.opacity = 0.86;
++    imp.streak.material.opacity = 0.65;
++  }
++}
 diff --git b/web/srw/dingirsu.js b/web/srw/dingirsu.js
 new file mode 100644
 index 0000000..6152658
@@ -10191,6 +11123,163 @@ index 0000000..dd2ea93
 +  starScore:{advance:(w,s,_tick,{bolt,muzzle})=>advanceBarrage(w,s,bolt,muzzle)},
 +  mirrorReturn:{advance:advanceMirror},
 +}});
+diff --git b/web/srw/enhancement-gear.js b/web/srw/enhancement-gear.js
+new file mode 100644
+index 0000000..377ff72
+--- /dev/null
++++ b/web/srw/enhancement-gear.js
+@@ -0,0 +1,151 @@
++import * as T from "three";
++
++// Each half is one coloured mesh. Folded edges retain a silhouette at grazing angles.
++function panels() {
++  const positions=[], colors=[];
++  function tri(a,b,c,x,y=x,z=x) {
++    positions.push(...a,...b,...c);
++    for(const rgb of [x,y,z]) new T.Color(rgb).toArray(colors,colors.length);
++  }
++  function vane(a,b,width,[dark,mid,hot],bend=0) {
++    const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
++    const at=(t,u,v)=>[a[0]+dx*t-dy*u/d,a[1]+dy*t+dx*u/d,a[2]+(b[2]-a[2])*t+v];
++    const edge=at(.52,width+bend,0),heel=at(.34,-width+bend,0);
++    for(const side of [-1,1]){
++      const ridge=at(.44,bend,side*width*.58);
++      tri(a,edge,ridge,dark,mid,hot);
++      tri(edge,b,ridge,mid,hot,hot);
++      tri(a,ridge,heel,dark,mid,dark);
++      tri(heel,ridge,b,dark,mid,hot);
++    }
++  }
++  function arc(r,start,end,width,z,ink,light) {
++    const point=(angle,rad)=>[rad*Math.cos(angle),rad*Math.sin(angle),z+.12*Math.sin(2*angle)];
++    for(let j=0;j<24;j++){
++      const a=start+(end-start)*j/24,b=start+(end-start)*(j+1)/24;
++      const i=point(a,r-width),o=point(a,r),p=point(b,r),q=point(b,r-width);
++      tri(i,o,p,ink,light,light);tri(i,p,q,ink,light,ink);
++    }
++  }
++  function mesh(){
++    const geo=new T.BufferGeometry();
++    geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));
++    geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));
++    return new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false}));
++  }
++  return {vane,arc,mesh};
++}
++
++const profiles={
++  sylvie:{timer:"phantomTicks",height:1.22,tint:0x86ffdc,sweep:.42,
++    build({vane}){
++      const jade=[0x064338,0x00db93,0xcaffed], brass=[0x704521,0xf6b957,0xfffbd4];
++      // A rigid gold leading spar and four swept, separated sheets of light.
++      vane([.09,0,0],[1.67,1.19,-.48],.082,brass,-.1);
++      for(const [j,[x,y,z,w]] of [[1.94,1.07,-.60,.20],[1.86,.36,-.94,.19],
++        [1.58,-.26,-1.08,.17],[1.04,-.82,-.88,.14]].entries()){
++        const root=[.12,-j*.06,0];
++        vane(root,[x,y,z],w,jade,-.09);
++        vane([.41,.005-j*.102,-.21],[x*.9,y*.88,z*.82],.026,[0x09d494,0x9affdc,0xffffff]);
++      }
++    }},
++  meridian:{timer:"syncTicks",height:1.18,tint:0xd5bcff,sweep:.63,
++    build({arc,vane},side){
++      const color=side<0?0x278aff:0xff345d;
++      // Opposite poles of a tilted orbital plane, open above and below the pilot.
++      const from=side<0?-.51:-1.04,to=side<0?1.04:.51;
++      arc(1.09,from,to,.17,-.12,0x100c2c,color);
++      arc(1.12,from,to,.036,-.12,color,0xffffff);
++      arc(1.26,from+.16,to-.16,.048,-.34,0x170e37,color);
++      vane([.79,0,0],[1.46,-side*.33,-.37],.2,[0x19122a,color,0xffffff]);
++      vane([.91,-side*.44,-.18],[.29,-side*1.17,-.49],.096,[0x0f0b28,color,0xffffff],-side*.15);
++    }},
++  noel:{timer:"mepeTicks",height:1.02,tint:0x9befff,sweep:.34,
++    build({vane,arc}){
++      const ice=[0x242357,0x65dcff,0xffffff];
++      // Paired rail extensions and cyan exhaust streamers behind the escort.
++      vane([.28,0,0],[.92,.98,-.69],.17,ice);
++      vane([.32,0,0],[1.31,.56,-.95],.13,[0x342568,0xff70bf,0xfff4ff]);
++      vane([.33,0,0],[1.16,-.67,-1.62],.18,ice,.13);
++      vane([.34,0,0],[.67,-.85,-1.34],.1,ice);
++      arc(.81,-.47,.49,.075,-.46,0x633b99,0xffecff);
++    }},
++  dingirsu:{timer:"dingirsuEnhanceTicks",height:1.3,tint:0xffca53,sweep:.24,shrink:.55,opacity:.3,z:-.3,
++    build({arc,vane}){
++      const gold=[0x5b331c,0xf69220,0xfff5a1];
++      // A thin frame around the spiral tower: it must never hide the pilot or the target.
++      for(let j=0;j<2;j++){
++        const x=.66+j*.42,y=1.3-j*.36,z=-.72+j*.16;
++        vane([.27+j*.29,-.62,-.07],[x,y,z],.15,[0x09091b,0x302941,0xbd7422]);
++        vane([.32+j*.29,-.48,-.04],[x+.1,y+.08,z+.04],.04,gold,-.135);
++      }
++      arc(1.2,-.38,.36,.07,-.34,0x241226,0xffc858);
++    }}
++};
++
++export function buildEnhancement(body,id){
++  if(!Object.hasOwn(profiles,id))return null;
++  const profile=profiles[id];
++  const mount=new T.Group();
++  mount.name=id+"Enhancement";
++  mount.position.set(0,profile.height,profile.z??-.24);
++  mount.visible=false;
++  const halves=[-1,1].map(side=>{
++    const p=panels();profile.build(p,side);
++    const mesh=p.mesh();mesh.scale.x=side;
++    // Dingirsu's frame must not hide the pilot or the target from the chase camera.
++    if(profile.shrink)mesh.geometry.scale(profile.shrink,profile.shrink,profile.shrink);
++    if(profile.opacity!=null){
++      mesh.material.transparent=true;mesh.material.opacity=profile.opacity;
++      mesh.material.depthWrite=false;mesh.material.forceSinglePass=true;
++    }
++    mount.add(mesh);return mesh;
++  });
++  // A transient rim opens outward on activation and collapses on expiry.
++  const burst=panels();
++  const count=id==="dingirsu"?10:id==="noel"?8:16;
++  for(let i=0;i<count;i++){
++    const a=i*2*Math.PI/count,delta=2*Math.PI/count;
++    const tint=id==="meridian" ? (Math.cos(a)<0?0x55adff:0xff5b87) : profile.tint;
++    const point=(r,z)=>[r*Math.cos(a),r*Math.sin(a),z];
++    burst.arc(1,a+.01,a+delta*.90,.06,-.28,tint,0xffffff);
++    burst.vane(point(.76,-.27),point(i%2?1.12:1.36,-.62),.036,[tint,0xffffff,tint]);
++  }
++  const ring=burst.mesh();
++  ring.material.transparent=true;
++  ring.material.depthWrite=false;
++  ring.material.forceSinglePass=true;
++  mount.add(ring);body.add(mount);
++  return {profile,mount,halves,ring,active:false,changed:-Infinity};
++}
++
++export function placeEnhancement(fx,a,reduced=false){
++  const {profile,mount,halves,ring}=fx;
++  const active=!a.dead && a[profile.timer]>0;
++  if(a.dead || a.time<fx.changed)fx.changed=-Infinity;
++  else if(active!==fx.active)fx.changed=a.time;
++  fx.active=active;
++  const age=a.time-fx.changed;
++  const close=!active && !reduced && age<12;
++  mount.visible=active || close;
++  if(!mount.visible)return;
++  const open=reduced || !active ? 1 : 1-(1-Math.min(1,age/18))**2;
++  const breathe=reduced?0:.038*Math.sin(a.time*.074);
++  for(const mesh of halves){
++    const side=mesh.scale.x;
++    mesh.rotation.y=side*(profile.sweep*(1-open)+breathe);
++    mesh.rotation.z=side*((1-open)*.78+breathe);
++    mesh.scale.y=mesh.scale.z=.55+.45*open;
++    mesh.visible=active;
++    // Preserve the launch flash even when the activation is cancelled into a shot.
++    mesh.material.color.setScalar(1+(!reduced && age<12 ? 2*(1-age/12) : 0));
++  }
++  ring.visible=!reduced && age<(active?22:12);
++  if(ring.visible){
++    const t=age/(active?22:12);
++    ring.rotation.z=active ? .32*t : -.42*t;
++    ring.rotation.x=active ? .26 : -.56;
++    ring.scale.setScalar(active ? .38+1.68*t : 1.52-.92*t);
++    ring.material.opacity=.96*(profile.opacity??1)*(1-t*t);
++  }
++}
 diff --git b/web/srw/exvs-unit-schema.js b/web/srw/exvs-unit-schema.js
 new file mode 100644
 index 0000000..414173a
@@ -17594,10 +18683,32 @@ index d1394f6..abb128e 100644
    if(def.receiver)Object.assign(move,{move_id:combatSlot.longarm,presentationSlot:key,voiceCue:source.voiceCue??key,name:def.name,manualSight:true,ammo_max:def.capacity,
      projectile_range_m:def.range,projectile_speed_mps:def.speed,red_lock_range_m:0,homing_turn_rate_rad_per_sec:0,cancel_routes:[]});
 diff --git a/web/view.js b/web/view.js
-index c357ef5..3c33118 100644
+index c357ef5..1095496 100644
 --- a/web/view.js
 +++ b/web/view.js
-@@ -540,7 +540,7 @@ export class View extends ArenaTerrain {
+@@ -57,6 +57,8 @@ import {frostCastArt} from "./frostblade-fx.js";
+ import { placeSpearFx, dragonImpact, advanceDragonImpact } from "./longyan-fx.js";
+ import { buildCostume } from "./costume-art.js";
+ import { weaponArt, placeWeapon, attackCue, showCue } from "./weapon-art.js";
++import { dingirsuSpearBurst, tickDingirsuSpear, registerDingirsuLanceTemplate, dingirsuRushWake, tickDingirsuWake, dingirsuChargeImpact, tickDingirsuImpact } from "./srw/dingirsu-fx.js";
++import { buildEnhancement, placeEnhancement } from "./srw/enhancement-gear.js";
+ import { vaultCrater, rinImpact } from "./rin-vfx.js";
+ import { kaidenFlash, tickKaidenFlash } from "./kaiden-fx.js";
+ import {EffectPool,flashSprite} from "./effect-pool.js";
+@@ -293,6 +295,12 @@ function advanceEffect(view,f,frame,dt,alpha) {
+     if (tickKaidenFlash(f,dt)) return true;
+   } else if (f.dragon) {
+     if (advanceDragonImpact(f,frame+alpha)) return true;
++  } else if (f.dingirsuWake) {
++    if (tickDingirsuWake(f,frame+alpha)) return true;
++  } else if (f.dingirsuImpact) {
++    if (tickDingirsuImpact(f,frame+alpha)) return true;
++  } else if (f.dingirsuSpear) {
++    if (tickDingirsuSpear(f,frame+alpha)) return true;
+   } else if (f.style) {
+     if (f.awakeningSlot!=null)
+       f.mesh.visible=!view.poseActors?.[f.awakeningSlot]?.beforeBurstIgnition;
+@@ -540,7 +548,7 @@ export class View extends ArenaTerrain {
      const compact = this.mobile && this.quality <= 1, team = this.teamAtlases;
      const pending = (armorModel(url)
        ? raw
@@ -17606,7 +18717,7 @@ index c357ef5..3c33118 100644
      ).then(async asset => {
        if (compact) await fitMobileAtlases(asset.scene,pixels);
        else if (team) await fitTeamAtlases(asset.scene);
-@@ -620,7 +620,7 @@ export class View extends ArenaTerrain {
+@@ -620,7 +628,7 @@ export class View extends ArenaTerrain {
      // SkeletonUtils clones a skeleton per primitive. GLTF meshes using the
      // same skin still share their inverse-bind array and the same cloned bones.
      // One palette per actor also serves that actor's shadow and split passes.
@@ -17615,3 +18726,87 @@ index c357ef5..3c33118 100644
      const palettes = new Map();
      model.updateMatrixWorld(true);
      model.traverse((n) => {
+@@ -687,6 +695,11 @@ export class View extends ArenaTerrain {
+     const skillFx = buildSkillFx(id,opening?.finisherRig,definition);
+     root.add(cue, skillFx.root);
+     const muzzles = custom ? mountIronAngel(model) : [];
++    // The visor flash and the erupting spears read the model sockets and the real lance mesh.
++    const weaponMuzzles = id === "dingirsu"
++      ? ["MuzzleLance", "MuzzleFace", "MuzzleGround"].map(name => model.getObjectByName(name)).filter(Boolean)
++      : [];
++    if (id === "dingirsu") registerDingirsuLanceTemplate(model);
+     for (const part of [model, ...gear.flatMap(item => item.armour ? [item.group,item.armour] : [item.group])]) {
+       part.traverse(n => {
+         if (n.isMesh && !n.material?.transparent) n.castShadow = n.receiveShadow = true;
+@@ -720,6 +733,8 @@ export class View extends ArenaTerrain {
+       model,
+       cue,
+       skillFx,
++      weaponMuzzles,
++      enhancement: id === "dingirsu" ? buildEnhancement(body, id) : null,
+       rig,
+       plumes,
+       gear, skate,
+@@ -990,6 +1005,15 @@ export class View extends ArenaTerrain {
+         this.scene.add(wake.mesh);
+         this.fx.push(wake);
+       }
++      const dRush=dingirsuRushWake(e);
++      if (dRush) { this.scene.add(dRush.mesh); this.fx.push(dRush); }
++      const dHit=dingirsuChargeImpact(e);
++      if (dHit) { this.scene.add(dHit.mesh); this.fx.push(dHit); }
++      const spearBurst=dingirsuSpearBurst(e, this.models?.[e.a?.slot]?.model);
++      if (spearBurst) {
++        this.scene.add(spearBurst.mesh); this.fx.push(spearBurst);
++        continue;
++      }
+       const phantom=moonWake(e,this.models?.[(e.attacker ?? e.a)?.slot]?.moons);
+       if (phantom) { this.scene.add(phantom.mesh); this.fx.push(phantom); }
+       if (e.type === "moonTurn") continue;
+@@ -1222,6 +1246,8 @@ export class View extends ArenaTerrain {
+         this.fx.push(stomp);
+         continue;
+       }
++      // The visor already draws its own flash at the animated muzzle socket.
++      if (e.type === "fire" && e.move?.variant === "dingirsuFaceBeam") continue;
+       if (e.type === "fire" || e.type === "wall") {
+         const mesh=flashSprite(this,e.type==="fire" ? "muzzle_05" : "scratch_01",color(e.color));
+         mesh.position.copy(e.pos);
+@@ -1394,6 +1420,7 @@ export class View extends ArenaTerrain {
+       if(cur.contactTravel || recoilOnly || cur.poseHeld || submerged)
+         cur.rig.contacts?.pose(cur.rig,a);
+       placeGear(cur, a, prone, beat?.orbit);
++      if (cur.enhancement) placeEnhancement(cur.enhancement, a, this.reducedMotion.matches);
+       if (submerged>=.98) for (const gear of cur.gear) gear.group.visible=false;
+     });
+     // Finish the contact after every seat has a pose, before any weapon
+diff --git a/web/weapon-art.js b/web/weapon-art.js
+index 277260f..bf0b8c7 100644
+--- a/web/weapon-art.js
++++ b/web/weapon-art.js
+@@ -1,4 +1,5 @@
+ import {frogArt,placeFrog} from "./milk-frog-art.js";
++import { dingirsuConeArt, placeDingirsuCone, dingirsuSpearLineArt, placeDingirsuSpearLine, dingirsuFaceBeamArt, placeDingirsuFaceBeam } from "./srw/dingirsu-fx.js";
+ import {moveFighter} from "./move-style.js";
+ import {contactGlint,placeContactGlint} from "./contact-glint.js";
+ import {buildFinisherBolt,placeFinisherBolt} from "./finisher-armaments.js";
+@@ -171,6 +172,9 @@ export function payloadShape(m) {
+ }
+ const cafePayload = s => s.type==="cafeStage" || s.type==="resonanceDome" || s.type==="duetPick";
+ export function weaponArt(s, floor = 0, pool) {
++  if (s.type === "dingirsuCone") return dingirsuConeArt(s);
++  if (s.type === "dingirsuSpearLine") return dingirsuSpearLineArt(s);
++  if (s.type === "bolt" && s.m?.projectile_visual_style === "dingirsu_face_beam") return dingirsuFaceBeamArt(s);
+   if (s.type==="bolt" && s.m?.finisherRig) return buildFinisherBolt(s);
+   if(s.m?.frogMode && (s.type==="funnel" || s.type==="bolt"))return frogArt(s);
+   if (["bolt","gravityWell"].includes(s.type) && s.m?.element) return elementArt(s);
+@@ -304,6 +308,9 @@ export function weaponArt(s, floor = 0, pool) {
+ }
+ export function placeWeapon(obj, s, alpha) {
+   if (s.type==="bolt" && alpha!==undefined) s=sampleBolt(s,alpha);
++  if (s.type === "dingirsuCone") { placeDingirsuCone(obj, s); return; }
++  if (s.type === "dingirsuSpearLine") { placeDingirsuSpearLine(obj, s); return; }
++  if (s.type === "bolt" && s.m?.projectile_visual_style === "dingirsu_face_beam") { placeDingirsuFaceBeam(obj, s); return; }
+   if(obj.userData.milk)return placeFrog(obj,s);
+   if(obj.userData.finisherBolt) return placeFinisherBolt(obj,s);
+   if (obj.userData.element) return placeElementArt(obj,s);

@@ -70,18 +70,16 @@ const profiles={
       vane([.34,0,0],[.67,-.85,-1.34],.1,ice);
       arc(.81,-.47,.49,.075,-.46,0x633b99,0xffecff);
     }},
-  dingirsu:{timer:"dingirsuEnhanceTicks",height:1.42,tint:0xffca53,sweep:.24,
+  dingirsu:{timer:"dingirsuEnhanceTicks",height:1.3,tint:0xffca53,sweep:.24,shrink:.55,opacity:.3,z:-.3,
     build({arc,vane}){
       const gold=[0x5b331c,0xf69220,0xfff5a1];
-      // Buttresses frame the existing spiral tower without obscuring the lance.
-      for(let j=0;j<3;j++){
-        const x=.63+j*.44,y=1.39-j*.35,z=-.76+j*.16;
-        vane([.27+j*.29,-.66,-.07],[x,y,z],.255,[0x09091b,0x302941,0xbd7422]);
-        vane([.32+j*.29,-.48,-.04],[x+.12,y+.09,z+.04],.055,gold,-.135);
-        vane([x-.08,y-.48,z],[x+.12,y+.09,z],.092,gold);
+      // A thin frame around the spiral tower: it must never hide the pilot or the target.
+      for(let j=0;j<2;j++){
+        const x=.66+j*.42,y=1.3-j*.36,z=-.72+j*.16;
+        vane([.27+j*.29,-.62,-.07],[x,y,z],.15,[0x09091b,0x302941,0xbd7422]);
+        vane([.32+j*.29,-.48,-.04],[x+.1,y+.08,z+.04],.04,gold,-.135);
       }
-      arc(1.48,-.41,.39,.11,-.35,0x241226,0xffc858);
-      vane([.57,-.31,-.2],[1.88,-.46,-.72],.14,gold);
+      arc(1.2,-.38,.36,.07,-.34,0x241226,0xffc858);
     }}
 };
 
@@ -90,11 +88,18 @@ export function buildEnhancement(body,id){
   const profile=profiles[id];
   const mount=new T.Group();
   mount.name=id+"Enhancement";
-  mount.position.set(0,profile.height,-.24);
+  mount.position.set(0,profile.height,profile.z??-.24);
   mount.visible=false;
   const halves=[-1,1].map(side=>{
     const p=panels();profile.build(p,side);
-    const mesh=p.mesh();mesh.scale.x=side;mount.add(mesh);return mesh;
+    const mesh=p.mesh();mesh.scale.x=side;
+    // Dingirsu's frame must not hide the pilot or the target from the chase camera.
+    if(profile.shrink)mesh.geometry.scale(profile.shrink,profile.shrink,profile.shrink);
+    if(profile.opacity!=null){
+      mesh.material.transparent=true;mesh.material.opacity=profile.opacity;
+      mesh.material.depthWrite=false;mesh.material.forceSinglePass=true;
+    }
+    mount.add(mesh);return mesh;
   });
   // A transient rim opens outward on activation and collapses on expiry.
   const burst=panels();
@@ -141,6 +146,6 @@ export function placeEnhancement(fx,a,reduced=false){
     ring.rotation.z=active ? .32*t : -.42*t;
     ring.rotation.x=active ? .26 : -.56;
     ring.scale.setScalar(active ? .38+1.68*t : 1.52-.92*t);
-    ring.material.opacity=.96*(1-t*t);
+    ring.material.opacity=.96*(profile.opacity??1)*(1-t*t);
   }
 }

@@ -362,7 +362,7 @@ const babelSpine = new T.LatheGeometry([
   new T.Vector2(.07,1.05), new T.Vector2(.041,1.35), new T.Vector2(0,1.47),
 ], 6);
 const babelBase = new T.CylinderGeometry(.33,.40,.075,8).translate(0,-.03,0);
-const babelHeight = 1.99, babelScale = .65;
+const babelHeight = 2.0, babelScale = .56;
 
 export function buildDingirsuEnhancement() {
   const group = new T.Group();
@@ -377,7 +377,7 @@ export function buildDingirsuEnhancement() {
   }));
   const filament = new T.Mesh(new T.CylinderGeometry(.011,.024,1.39,5).translate(0,.71,0),
     new T.MeshBasicMaterial({ color: 0xf8d598, transparent: true, depthWrite: false }));
-  group.position.set(1.24, babelHeight, -.27);
+  group.position.set(1.34, babelHeight, -.24);
   group.scale.setScalar(babelScale);
   group.add(base, spine, lattice, filament);
   group.visible = false;
@@ -719,11 +719,11 @@ export function placeDingirsuAura(cur, a, reducedMotion) {
     group.scale.y = babelScale * (casting && !activeTicks && !reducedMotion ? .52 + .48 * fade : 1);
     group.position.y = babelHeight + (reducedMotion ? 0 : .035 * Math.sin(a.time * .058));
     group.rotation.y = reducedMotion ? .18 : .18 + .11 * Math.sin(a.time * .038);
-    lattice.material.opacity = .88 * fade;
-    base.material.opacity = .68 * fade;
-    spine.material.opacity = .72 * fade;
+    lattice.material.opacity = .56 * fade;
+    base.material.opacity = .42 * fade;
+    spine.material.opacity = .5 * fade;
     const pulse = reducedMotion ? 1 : .8 + .2 * Math.sin(a.time * .075);
-    filament.material.opacity = .48 * pulse * fade;
+    filament.material.opacity = .34 * pulse * fade;
   }
 
   if (faceFiring) {
