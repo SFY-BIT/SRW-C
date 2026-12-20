@@ -11,5 +11,8 @@
   "web/view.js": "586e83b02819e094dba3ada76321c819f2ac7704d17c1090716fa218bac0f06e",
   "web/held-gear.js": "4855509ac565c050d9466fa9258cf6da86cad6567a42bf0657d4e6893e07a917",
   "web/main.js": "0dab91e1cb35b2bd11934e8e9037a03e19f7e3615184076607689f5d583b2aab",
-  "assets/packages/catalog.json": "7774d69fa7abdc221ef45b52e248127c3f3c0901656a0d00aa63cfed3c962375"
+  "assets/packages/catalog.json": "7774d69fa7abdc221ef45b52e248127c3f3c0901656a0d00aa63cfed3c962375",
+  "web/ai.js": "414cd69771dff9280bb961510c4ffce1d71ee2e1cea1b91a334d79c87fd9942a",
+  "web/survival/items.js": "8605c967cc9314eeed9ffd4331a5d66e6c9f73dc9c6b42e96a7c3d41970e00c8",
+  "scripts/official-source.mjs": "cba7c2060f94eb1e51bbe62a45e6a9e99662e3e29929f057fd926056e36bf178"
 }

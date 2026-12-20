@@ -1,3 +1,4 @@
+import {installCore} from "./install-srw-core.mjs";
 import fs from "node:fs";
 import {resolve,dirname,relative,isAbsolute,sep} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -19,6 +20,7 @@ for(const [name,expected] of Object.entries(hashes)){
  if(digest!==expected)throw Error("Expected AuroraCircuit 08275d5, file differs: "+name);
 }
 edits.set("verify-sfy.mjs",toolFile("./verify-sfy.mjs.template"));
+edits.set("srw-reference.json",toolFile("./srw-reference.json"));
 edits.set("SFY-NOTICE.md",toolFile("../NOTICE.md"));
 edits.set("SFY-LICENSE",toolFile("../LICENSE"));
 function edit(file,fn){
@@ -43,67 +45,7 @@ const metadata=Object.fromEntries(ids.map(id=>[id,{
 }]));
 edit("fighter-metadata",(_,after)=>after("export const fighterMetadata = {","\n"+ids.map(id=>"  "+id+":{..."+JSON.stringify(metadata[id])+",palette:"+rows("fighter-colors",id)[0].trim().slice(id.length+1).replace(/,$/,"")+"},").join("\n")));
 edit("armament-hud",(_,after)=>["moveNames","combo"].forEach((key,i)=>after("const "+key+" = {","\n"+ids.map(id=>rows("armament-hud",id)[i]).join("\n"))));
-edit("locomotion",(patch,after,header)=>{
- header('import * as srw from "./sfy-motion.js";\n// Official glide, guards and scripted motion retain ownership of their states.\nconst useSRW=a=>a.srwMotion && !a.def?.glideKit && !a.forcedFall && !a.move?.supportShot && !a.queue?.has("shield") && ["free","bd","coast","step","stepBrake","inertiaJump","freefall"].includes(a.mobility);');
- for(const [fn,args,call] of [
- ["startMovement","w, a, pendingShieldWeapon = false","w,a"],
- ["advanceMovement","w, a, held","w,a,held"],
- ["mayAttack","a","a"],["afterAttackInput","a","a"],
- ["landingRecovery","a,boost=a.boost","a"],
- ["stepCost","a,kind=stepKindFor(a)","a"],["boostDashCost","a, direction","a,direction ?? a.face"]]){
-  after("export function "+fn+"("+args+") {","\n  if(useSRW(a)"+(fn==="landingRecovery"?" && boost===a.boost":"")+") return srw."+fn+"("+call+");");
- }
-});
-for(const f of ["unit-hooks","exvs-unit-schema","locomotion","dingirsu"]){
- let src=web(f).replaceAll('"./unit-hooks.js"','"./sfy-hooks.js"').replaceAll('"./exvs-unit-schema.js"','"./sfy-schema.js"');
- if(f==="dingirsu")src=src.replaceAll("w.shotTargets(a)",'w.weaponBodies(a,m,"wave")');
- edits.set("web/sfy-"+({"unit-hooks":"hooks","exvs-unit-schema":"schema",locomotion:"motion",dingirsu:"dingirsu"})[f]+".js",src);
-}
-edits.set("web/sfy-derive.js",web("ranged-rules").match(/export function prepareCancelDerive[^]*?\n\}/)[0]);
-edit("combat",(patch,after,header)=>{
- header('import "./sfy-dingirsu.js";\nimport {unitHooks as srwUnit,moveHooks as srwMove} from "./sfy-hooks.js";\nimport {prepareCancelDerive as srwDerive} from "./sfy-derive.js";\nconst srwRoster=new Set(["franz_alpha","aa_zeus","dingirsu"]);');
- after("this.otherBodies=this.f.map(source=>this.f.filter(body=>body!==source));",`
-    // Select a single ruleset for all seats, including reserve pilots.
-    // Solo spawn maps rely on upstream jump heights for traversal.
-    const srwMotion=!soloSpawns && (data.srwMotion ?? (lineups?.flat() ?? ids).some(id=>srwRoster.has(id)));
-    for(const pilot of this.relay?.flatMap(team=>team.pilots) ?? this.f) pilot.srwMotion=srwMotion;`);
- after("if (preparedDefinitions.has(source)) continue;",`
-    // These three definitions include prepared branches, cadence and finishers.
-    if(srwRoster.has(id)){
-      const def=data.roster[id]=structuredClone(source);
-      if(!def.ultimate?.ultimateName)throw Error("Missing SFY finisher "+id);
-      srwDerive(def.moves);
-      preparedDefinitions.add(def);
-      continue;
-    }`);
- after("resetSortieSkills() {","\n    srwUnit(this.def).resetUnit?.(this);");
- after("available(k, m = this.kit[k], weaponCancel = false) {","\n    if(srwUnit(this.def).canUseMove?.(this,m)===false)return false;");
- after("payMoveCost(m) {","\n    srwUnit(this.def).spendUnitMove?.(this,m);");
- after("startMove(move, axis, opponent, alreadySpent = false, link = null, windup = move.startup_ticks, parent = this.move) {","\n    move=srwUnit(this.def).transformMove?.(this,move) ?? move;\n    srwMove(move).beforeStart?.(this,move);");
- patch("const move = followup || selected ||","const move = followup || (weaponCancel && this.move?.derived?.[k]) || selected ||");
- after("    a.time++;","\n    srwUnit(a.def).tickUnit?.(this,a);");
- patch('        if(m.variant==="iceRoll" && !a.ground','        srwMove(m).onEnd?.(this,a,m);\n        if(m.variant==="iceRoll" && !a.ground');
- after("a.land = plantCut ? 0 : landingRecovery(a);","\n        srwMove(m).onLand?.(this,a,m);");
-});
 edit("relay",patch=>patch('"intervalCooldown","ultimateUsed"','"dingirsuEnhanceCooldown","dingirsuEnhanceCooldownMax","dingirsuEnhanceTicks","dingirsuGroundTech","dingirsuSpearCastHeight","dingirsuSpearWasAir","intervalCooldown","ultimateUsed"'));
-edit("weapons",(patch,after,header)=>{
- header('import {moveHooks as srwMove,weaponHooks as srwWeapon} from "./sfy-hooks.js";');
- after("export function dispatch(w, a, b, m) {",`
-  const release=srwMove(m).release;
-  if(release){
-    a.shotDamageScale=shotPower(a,m);
-    return release(w,a,b,m,{aim:aim.bind(null,w),muzzle});
-  }
-  if(m.variant==="alphaRetreatVolley" || m.variant==="zeusRushVolley"){
-    const count=m.burst_count ?? 1;
-    for(let i=0;i<count;i++)queueVolley(w,a,b,m,(m.dashFireDelay ?? Math.floor(m.active_ticks/2))+i*(m.burst_interval_ticks ?? 0),
-      {index:i,yaw:(i-(count-1)/2)*(m.burst_spread_angle_deg ?? 0)});
-    return;
-  }`);
- after("function update(w, s, path) {",`
-  const advance=srwWeapon(s).advance;
-  if(advance)return advance(w,s,s.age++,{splashVisible,damageCover});`);
-});
 edit("choreography",(_,after)=>{
  const rows=ids.map(id=>web("choreography").split("\n").find(line=>line.trim().startsWith(id+":")&&line.includes("width:")));
  after("const carriage = {","\n"+rows.map(line=>line.replace("{","{glideKnee:-.15,glideHeel:.12,")).join("\n"));
@@ -137,8 +79,14 @@ edit("main",(_,after)=>after('    survivalEntry(false),',`
       list([["franz_alpha","doubao"],["aa_zeus","gi_lumine"],["dingirsu","yukishiro_18"]].map(pair=>
         btn(pair.map(id=>fighterName(id)).join("  vs  "),()=>{solo=true;lineups=null;ids=pair;difficulty();},"SRW-C / 1v1")));
     },"混合 BD · Step · 武装派生"),`));
+installCore({edits,web,edit,json:name=>JSON.parse(read(resolve(game,name)))});
+const digestFile="scripts/official-source.mjs";
+const kernelDirs=[...new Set([...edits.keys()].filter(p=>p.startsWith("web/srw/")).map(p=>p.slice(0,p.lastIndexOf("/")+1)))].sort();
+const digestSource=read(resolve(root,digestFile));
+if(!digestSource.includes('["web/","web/survival/"]'))throw Error("Missing upstream rule manifest");
+edits.set(digestFile,digestSource.replace('["web/","web/survival/"]',JSON.stringify(["web/","web/survival/",...kernelDirs])));
 const folder="assets/packages/sfy/";
-edits.set(folder+"package.json",JSON.stringify({format:1,id:"sfy",name:"SRW-C · SFY",version:"1.0.0",fighters:ids,stages:[]},null,2));
+edits.set(folder+"package.json",JSON.stringify({format:1,id:"sfy",name:"SRW-C · SFY",version:"2.0.0",fighters:ids,stages:[]},null,2));
 catalog.packages.push("sfy");
 edits.set("assets/packages/catalog.json",JSON.stringify(catalog,null,2));
 for(const id of ids){
@@ -159,7 +107,7 @@ function copyTree(from,to){
  for(const child of fs.readdirSync(from))copyTree(resolve(from,child),resolve(to,child));
 }
 for(const [name,data] of edits){
- if(name.startsWith("web/") && !hashes[name] && !name.startsWith("web/sfy-")) throw Error(name);
+ if(name.startsWith("web/") && !hashes[name] && !name.startsWith("web/srw/")) throw Error(name);
 }
 fs.mkdirSync(out);
 for(const item of fs.readdirSync(root)){

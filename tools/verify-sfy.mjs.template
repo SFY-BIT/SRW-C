@@ -1,45 +1,79 @@
 import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
 import assert from "node:assert/strict";
 import {prepare,Match} from "./web/combat.js";
 import {loadOfficialPackages} from "./web/fighter-packages.js";
 import {stagesIn} from "./web/stage-packages.js";
 import {SurvivalMatch,survivalRules} from "./web/survival/match.js";
 import {enterRelayPilot} from "./web/relay.js";
+import {Cpu} from "./web/ai.js";
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url)));
 const pkgs=await loadOfficialPackages(async p=>read(p));
 const d=prepare({defaults:read("assets/game-data.json").defaults,stages:stagesIn(pkgs),roster:Object.fromEntries(pkgs.flatMap(p=>p.entries.map(e=>[e.id,e.definition])))},{legacyRoster:false});
 assert.equal(Object.keys(d.roster).length,22);
 assert.equal(Object.keys(d.stages).length,10);
 const ids=["franz_alpha","aa_zeus","dingirsu"];
-const ground={radius:120,P1Spawn:[0,0,0],EnemySpawn:[0,0,-10]};
-function trial(id,key){
- const m=new Match(d,[id,"sylvie"],ground);
- const [a,b]=m.f,hp=b.hp,fire=[];
- for(let i=-120;i<180;i++){
-   m.tick([i===0?{pressToFire:true,press:[key],held:{[key]:true}}:{},{}]);
-   for(const e of m.events)if(e.type==="fire"&&e.a===a)fire.push(i+1);
-   assert.ok(Number.isFinite(a.pos.length()+a.hp+a.boost+b.hp));
- }
- console.log(id,key,fire,hp-b.hp);
- return {fire,damage:hp-b.hp};
+const stage=d.stages.prism_relay;
+const duel=new Match({...d,srwBursts:["blast","extend"]},["dual_k","dual_k"],stage);
+assert.deepEqual(duel.f.map(a=>a.def.awaken_type),["blast","extend"]);
+assert.equal(duel.ruleset,"SRW-C");
+const relay=new Match(d,[ids[0],"doubao"],stage,{},null,[ids,["doubao","gi_lumine","yukishiro_18"]]);
+for(let i=0;i<3;i++){
+ assert.ok(enterRelayPilot(relay,relay.f[0],true));
+ assert.equal(relay.f[0].def.character_id,ids[(i+1)%3]);
 }
-for(const [i,id] of ids.entries())assert.deepEqual(trial(id,"main_shot"),{fire:[[11,11,14][i]],damage:[65,75,66][i]});
-assert.deepEqual(trial(ids[0],"special_melee").fire,[12,19,26,33]);
-assert.deepEqual(trial(ids[1],"special_melee").fire,[11,15,19,23,27,31]);
-assert.equal(trial(ids[2],"special_shot").damage,86);
-assert.equal(new Match(d,["dual_k","sylvie"],ground).f[0].srwMotion,false);
-const m=new Match(d,["dual_k","franz_alpha"],{...ground,EnemySpawn:[0,0,-30]});
-assert.ok(m.f.every(a=>a.srwMotion));
-for(let i=-120;i<30;i++)m.tick([i<0?{}:i===0?{press:["boost"],held:{boost:true},x:1}:{x:1},{}]);
-assert.equal(m.f[0].mobility,"bd");
-assert.equal(m.f[0].pos.x.toFixed(2),"10.78");
-console.log("30F BD",m.f[0].pos.x);
-const relay=new Match(d,[ids[0],"doubao"],d.stages.prism_relay,{},null,[ids,["doubao","gi_lumine","yukishiro_18"]]);
-for(let i=0;i<3;i++)assert.ok(enterRelayPilot(relay,relay.f[0],true));
-assert.equal(relay.f[0].def.character_id,ids[0]);
 for(const id of ids){
  const w=new SurvivalMatch(survivalRules(d),42,id);
  for(let i=0;i<180;i++)w.step();
- console.log("survival",id,w.f.length,w.frame);
- assert.ok(w.f.every(a=>!a.srwMotion && Number.isFinite(a.hp+a.pos.length())));
+ assert.equal(w.ruleset,"SRW-C");
+ assert.equal(w.f.length,12);
+ assert.ok(w.f.every(a=>Number.isFinite(a.hp+a.pos.length())));
 }
+let seed=23;
+const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+const roster=Object.keys(d.roster);
+for(let i=0;i<roster.length;i+=2){
+ const w=new Match(d,[0,1,2,3].map(j=>roster[(i+j)%roster.length]),stage);
+ const ai=w.f.map((_,j)=>new Cpu(j===2?3:4,random));
+ for(let f=0;f<1200;f++){
+   w.tick(w.f.map((a,j)=>ai[j].sample(w,a)));
+   for(const a of w.f)assert.ok(Number.isFinite(a.pos.length()+a.boost+a.hp));
+ }
+}
+console.log("22 fighters, 10 stages, burst selection, relay, survival and 11 CPU team trials passed.");
+// Run the same inputs against the clean SRW-C tree and the exported kernel.
+export function traces(Match,data){
+  const out={};
+  const ids=Object.keys(data.roster).sort();
+  for(const id of ids){
+    for(const [label,gap,key,axis,step] of [
+      ["near",3],["mid",10],["long",18],["far",24],["edge",36],["green",36.1],
+      ["front",10,"melee",{z:-1}],["side",10,"melee",{x:-1}],["back",10,"melee",{z:1}],
+      ["cut",10,"melee",{},5],["main",10,"main_shot"],["sub",10,"sub_shot"],
+      ["special",10,"special_shot"],["skill",10,"special_melee"],
+      ["boost",30,"boost",{x:1}],["step",30,"step",{x:1}],["cancel",15,"main_shot"]
+    ]){
+      const action=key??"melee",frames=[];
+      const match=new Match(data,[id,"sylvie"],{radius:150,P1Spawn:[0,0,0],EnemySpawn:[0,0,-gap]});
+      const [a,b]=match.f;
+      for(let f=-120;f<120;f++){
+        const first={press:[action],held:{[action]:true},...axis};
+        const input=f===0?first:label==="boost"&&f>0&&f<30?{x:1}:
+          label==="cancel"&&f===14?{x:1,press:["boost"]}:label==="cancel"&&f===20?{press:["main_shot"]}:{};
+        match.tick([input,f===step?{x:1,press:["step"],held:{step:true}}:{}]);
+        if(f<0)continue;
+        if(!Number.isFinite(a.pos.length()+a.hp+b.hp+a.boost))throw Error(id+"/"+label+" invalid state at "+f);
+        frames.push([+a.pos.x.toFixed(5),+a.pos.y.toFixed(5),+a.pos.z.toFixed(5),a.mobility,a.frame,
+          a.move?.variant,a.move?.move_id,a.castRed,a.boost,b.hp,b.down,b.stun,a.ammo.main_shot?.n,
+          match.events.filter(e=>e.type==="fire"||e.type==="hit"||e.type==="moveRelease").map(e=>e.type)]);
+      }
+      out[id+"/"+label]=createHash("sha256").update(JSON.stringify(frames)).digest("hex");
+    }
+  }
+  return out;
+}
+const expected=read("srw-reference.json"),actual=traces(Match,d);
+assert.equal(Object.keys(expected).length,374);
+const failed=Object.keys(expected).filter(key=>expected[key]!==actual[key]);
+assert.deepEqual(failed,[],"SRW-C trace divergence: "+failed.join(", "));
+console.log("374 SRW-C frame comparisons passed.");
