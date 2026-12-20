@@ -2,6 +2,16 @@
 
 SRW-C 是基于 SwordElucidator《极光回路》（Aurora Circuit）的非商业改版。阵容从 **16 台扩至 19 台**，原有机体全部保留。最容易在实战中感受到的变化是方向续推、射击与格斗取消、受击后的操作窗口、按席位选觉醒，以及 2v2 队友误伤。
 
+## 下载游戏与角色素材
+
+| 用途 | 下载 | 使用方法 |
+| --- | --- | --- |
+| 直接游玩 | [Windows x64 便携版](https://github.com/SFY-BIT/SRW-C/releases/download/v2026.12.19/SRW-C-win64.zip) | 完整解压后运行 `01-游戏本体/Play.bat`，已内置三台机体。 |
+| 移植到 SFY 或其他工程 | [三机素材与配套源码合集（25.6 MB）](https://github.com/SFY-BIT/SRW-C/releases/download/v2026.12.19/SRW-C-three-fighters.zip) | 含三个角色目录、战斗与表现代码、测试和移植说明。先读压缩包内的 README.md。 |
+| 单独取用角色素材 | [弗朗茨·阿尔法](https://github.com/SFY-BIT/SRW-C/releases/download/v2026.12.19/franz_alpha.zip) · [天霆号阿宙斯](https://github.com/SFY-BIT/SRW-C/releases/download/v2026.12.19/aa_zeus.zip) · [丁吉尔苏](https://github.com/SFY-BIT/SRW-C/releases/download/v2026.12.19/dingirsu.zip) | 每包包含两档 GLB 模型、立绘、图标、武装参数和动作编排。合集已包含这些文件。 |
+
+**移植提示**　三个角色包采用 SRW-C 内置格式，无法直接通过 EX 导入。移植时需适配目标工程的角色注册、武装派生和特效接口。请保留原作署名，使用范围见 [NOTICE.md](NOTICE.md)。
+
 ## 和官方早期版相比
 
 比较起点为原仓库 [2026-12-03 的 0390c3e](https://github.com/SwordElucidator/AuroraCircuit/tree/0390c3ef7da4d45057a2174edbeb9f71ab69a0ab)，终点为 SRW-C [96678cb](https://github.com/SFY-BIT/SRW-C/tree/96678cb5886cfe7e595ea0db168eb7b58fe7e8a4) 的游戏内容。下文另列本地未入库的画风更新。
